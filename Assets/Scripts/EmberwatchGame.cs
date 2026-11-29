@@ -36,6 +36,7 @@ namespace Emberwatch
         private readonly List<BurstView> bursts = new List<BurstView>();
         private readonly Dictionary<int, float> hitFlash = new Dictionary<int, float>();
         private CrowdArt crowd;
+        private PlacementOverlay placement;
         private float shake;
         private float healGlow;
         private BattlefieldArt art;
@@ -63,6 +64,7 @@ namespace Emberwatch
         private GUIStyle label;
         private GUIStyle button;
         private GUIStyle slotButton;
+        private GUIStyle invisibleButton;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Open()
@@ -76,6 +78,7 @@ namespace Emberwatch
             Application.targetFrameRate = 60;
             art = new BattlefieldArt(transform);
             crowd = new CrowdArt(transform);
+            placement = new PlacementOverlay();
             balance = BalancePatch.ReadBase();
             LoadPatch();
             ApplyUnitLooks();
@@ -143,6 +146,7 @@ namespace Emberwatch
             if (font != null)
                 Destroy(font);
             crowd?.Dispose();
+            placement?.Dispose();
         }
 
         private void Update()
@@ -154,6 +158,7 @@ namespace Emberwatch
             }
 
             run.Tick(Time.deltaTime * speed);
+            DrawPlacementPreview();
             DrawRegiments();
             for (int i = shots.Count - 1; i >= 0; i--)
             {
@@ -174,6 +179,43 @@ namespace Emberwatch
         /// 把每个格位展开成一个兵团、每个敌人展开成一支小队，最后一次性实例化提交。
         /// 这是"百人／千人同屏"的关键：模拟层不变，表现层按编制放大。
         /// </summary>
+        /// <summary>
+        /// 放置预览：拖拽或选中手牌时，在每个格位铺一块贴地高亮。
+        /// 绿色 = 可放置，红色斜纹 = 不可放置，鼠标下的格子更亮。
+        /// </summary>
+        private void DrawPlacementPreview()
+        {
+            if (run.Phase != RunPhase.Build)
+                return;
+            int card = draggingCard >= 0 ? draggingCard : selectedCard;
+            if (card < 0 || card >= run.Hand.Count)
+                return;
+
+            placement.Animate();
+            int hover = SlotAt(GuiMouse());
+            for (int i = 0; i < run.Board.Length; i++)
+            {
+                bool valid = run.CanPlayCard(card, i);
+                PlacementOverlay.State state = !valid
+                    ? PlacementOverlay.State.Invalid
+                    : i == hover
+                        ? PlacementOverlay.State.Hover
+                        : PlacementOverlay.State.Valid;
+                placement.Draw(BattlefieldArt.SlotPoint(i), 1.62f, 1.50f, state);
+            }
+        }
+
+        /// <summary>把 Input.mousePosition（左下原点）换算成 1440×810 的界面坐标。</summary>
+        private Vector2 GuiMouse()
+        {
+            float scale = Mathf.Min(Screen.width / 1440f, Screen.height / 810f);
+            if (scale <= 0f)
+                scale = 1f;
+            Vector2 offset = new Vector2((Screen.width - 1440f * scale) * 0.5f, (Screen.height - 810f * scale) * 0.5f);
+            Vector3 mouse = Input.mousePosition;
+            return new Vector2((mouse.x - offset.x) / scale, (Screen.height - mouse.y - offset.y) / scale);
+        }
+
         private void DrawRegiments()
         {
             int squads = 0;
@@ -422,6 +464,7 @@ namespace Emberwatch
             button.active.textColor = Amber;
             button.focused.textColor = Paper;
             slotButton = new GUIStyle(button) { fontSize = 13 };
+            invisibleButton = new GUIStyle(GUIStyle.none);
         }
 
         private void DrawSidePanel()
@@ -813,17 +856,18 @@ namespace Emberwatch
                 Vector2 screen = Project(UnitPoint(i) + Vector3.up * (unit == null ? 0.12f : 1.04f));
                 if (building)
                 {
-                    if (dragging)
-                        DrawSlotHighlight(i, screen);
-
+                    bool placing = draggingCard >= 0 || selectedCard >= 0;
                     var marker = new Rect(screen.x - 22, screen.y - 14, 44, 28);
                     bool fusion = CanFuse(i);
                     bool validTarget = selectedCard >= 0 && run.CanPlayCard(selectedCard, i);
                     Color mark = selectedSlot == i ? (Color)new Color32(83, 88, 62, 255) : Ink;
-                    Box(marker, validTarget ? (Color)new Color32(19, 72, 60, 255) : mark);
-                    Box(new Rect(marker.x, marker.yMax - 2, marker.width, 2), fusion ? Amber : validTarget ? Mint : Line);
+                    // 放置预览期间地面已经有高亮，格位标记只保留点击热区，不再抢画面。
+                    if (!placing)
+                        Box(marker, validTarget ? (Color)new Color32(19, 72, 60, 255) : mark);
+                    if (!placing)
+                        Box(new Rect(marker.x, marker.yMax - 2, marker.width, 2), fusion ? Amber : validTarget ? Mint : Line);
                     string title = unit == null ? "+" : fusion ? "升阶" : unit.Rank + " 阶";
-                    if (GUI.Button(marker, title, slotButton))
+                    if (GUI.Button(marker, placing ? GUIContent.none : new GUIContent(title), placing ? invisibleButton : slotButton))
                         Select(i);
                     if (fusion && marker.Contains(Event.current.mousePosition))
                     {
@@ -847,39 +891,6 @@ namespace Emberwatch
                     Vector2 screen = Project(point + Vector3.up * (enemy.Brute ? 1.85f : 1.19f));
                     Bar(screen, enemy.Brute ? 30 : 22, enemy.Health / (float)enemy.MaxHealth, Red);
                 }
-            }
-        }
-
-        /// <summary>
-        /// 拖拽时给每个格位画状态遮罩：
-        /// 可放置 → 呼吸式发光并描亮边；不可放置 → 压一层灰色。
-        /// </summary>
-        private void DrawSlotHighlight(int index, Vector2 screen)
-        {
-            bool placeable = run.CanPlayCard(draggingCard, index);
-            var tile = new Rect(screen.x - 34, screen.y - 22, 68, 44);
-            bool hovered = tile.Contains(Event.current.mousePosition);
-
-            if (placeable)
-            {
-                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
-                float alpha = (hovered ? 0.40f : 0.22f) + 0.12f * pulse;
-                Box(tile, new Color(0.42f, 0.95f, 0.76f, alpha));
-                Color edge = hovered ? Paper : Mint;
-                Box(new Rect(tile.x, tile.y, tile.width, 2), edge);
-                Box(new Rect(tile.x, tile.yMax - 2, tile.width, 2), edge);
-                Box(new Rect(tile.x, tile.y, 2, tile.height), edge);
-                Box(new Rect(tile.xMax - 2, tile.y, 2, tile.height), edge);
-                if (hovered)
-                    Box(new Rect(tile.x + 8, tile.y + 8, tile.width - 16, tile.height - 16),
-                        new Color(0.42f, 0.95f, 0.76f, 0.12f));
-            }
-            else
-            {
-                // 灰色：这格放不了（已有部队、币不够、或不是同类一阶可融合目标）
-                Box(tile, new Color(0.12f, 0.14f, 0.15f, hovered ? 0.62f : 0.46f));
-                Box(new Rect(tile.x, tile.y, tile.width, 1), new Color(0.45f, 0.48f, 0.50f, 0.55f));
-                Box(new Rect(tile.x, tile.yMax - 1, tile.width, 1), new Color(0.45f, 0.48f, 0.50f, 0.55f));
             }
         }
 
@@ -1017,6 +1028,7 @@ namespace Emberwatch
         }
     }
 }
+
 
 
 
