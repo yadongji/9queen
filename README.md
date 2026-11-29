@@ -48,14 +48,17 @@ pwsh -NoProfile -File tools/Test-EmberwatchCore.ps1   # 规则回归
 pwsh -NoProfile -File tools/Probe-Balance.ps1         # 贪婪 AI 平衡探测
 ```
 
-## 构建
+## 构建与发布
 
 ```powershell
-pwsh -NoProfile -File tools/Build-Windows.ps1
+pwsh -NoProfile -File tools/Build-Windows.ps1    # 出 Windows 构建
+pwsh -NoProfile -File tools/Package-DLsite.ps1   # 打成 DLsite 投稿 ZIP
 ```
 
-版本号唯一来源是 `ProjectSettings/build-config.yaml`。产物在 `Builds/Windows-<version>/`，
-附 `build-info.txt` 与 xLua 许可文件。
+版本号唯一来源是 `ProjectSettings/build-config.yaml`。构建产物在 `Builds/Windows-<version>/`，
+附 `build-info.txt` 与 xLua 许可文件；投稿包在 `Builds/release/`，打包脚本会自动解压并启动验证。
+
+商店文案与投稿清单见 [`docs/DLsite/store-copy.md`](docs/DLsite/store-copy.md)。
 
 ## 素材
 

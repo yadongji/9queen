@@ -169,13 +169,14 @@ namespace Emberwatch
         [Serializable]
         private sealed class ManifestFile
         {
+            // JsonUtility 通过反射填充字段；字段保持公开以便序列化，构造函数仅用于消除编译告警。
             public int format;
             public string generatedUtc;
             public Entry[] entries;
 
-            // JsonUtility 通过反射填充字段，构造函数只用于消除"字段永不赋值"的编译告警。
             private ManifestFile()
             {
+                generatedUtc = string.Empty;
                 entries = Array.Empty<Entry>();
             }
 
@@ -185,6 +186,12 @@ namespace Emberwatch
                 public string file;
                 public string sha256;
                 public int bytes;
+
+                private Entry()
+                {
+                    file = string.Empty;
+                    sha256 = string.Empty;
+                }
             }
         }
 

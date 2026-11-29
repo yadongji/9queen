@@ -224,7 +224,7 @@ namespace Emberwatch
 
         private const double StepSeconds = 1.0 / 30;
         private const float TrackLength = 8f;
-        private const float Separation = 0.52f;
+        private const float Separation = 0.78f;
         private const float BattleTimeLimit = 95f;
         private const float ChargeDelay = 1.6f;
         private const float ChargeWindow = 2.4f;

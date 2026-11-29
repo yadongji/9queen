@@ -2,7 +2,7 @@
 # 这是唯一的版本号来源：编辑器菜单、批处理构建、打包脚本都读这里。
 # 修改后请提交到版本控制，构建产物会带上这个版本号。
 
-version: 0.3.0
+version: 0.3.2
 productName: Emberwatch
 companyName: Emberwatch
 bundleIdentifier: com.emberwatch.game

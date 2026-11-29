@@ -1,0 +1,28 @@
+# 统一换行与文本编码，避免 Windows / 其他平台协作时产生整文件 diff
+* text=auto
+
+# C# / 脚本 / 配置：LF
+*.cs      text eol=lf
+*.ps1     text eol=lf
+*.lua     text eol=lf
+*.json    text eol=lf
+*.yaml    text eol=lf
+*.yml     text eol=lf
+*.md      text eol=lf
+*.meta    text eol=lf
+
+# Unity 场景与序列化资源保持原样
+*.unity   -text
+*.asset   -text
+*.prefab  -text
+*.mat     -text
+*.controller -text
+
+# 二进制
+*.dll     binary
+*.exe     binary
+*.png     binary
+*.jpg     binary
+*.otf     binary
+*.ttf     binary
+*.zip     binary

@@ -75,6 +75,9 @@ namespace Emberwatch
 
         public Camera Camera { get; }
 
+        /// <summary>镜头未震动时的位置，表现层每帧以此为基础叠加抖动。</summary>
+        public Vector3 CameraRestPosition { get; private set; }
+
         public BattlefieldArt(Transform root)
         {
             this.root = root;
@@ -411,6 +414,31 @@ namespace Emberwatch
             return strike.gameObject;
         }
 
+        /// <summary>敌人被击溃时的碎屑几何体，按体型区分大小。</summary>
+        public GameObject CreateBurst(EnemyKind kind)
+        {
+            Transform burst = Group("Ember burst", root);
+            float scale = kind == EnemyKind.Brute ? 1.35f : kind == EnemyKind.Volatile ? 1.25f : 0.9f;
+            Part(burst, gem, spark, V(0f, 0f, 0f), V(0.55f, 0.55f, 0.55f) * scale, 0f, false);
+            Part(burst, gem, fire, V(0f, 0.10f, 0f), V(0.34f, 0.34f, 0.34f) * scale, 22f, false);
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = Mathf.PI * 0.5f * i;
+                Part(burst, box, warCloth, V(Mathf.Cos(angle) * 0.32f * scale, 0.12f, Mathf.Sin(angle) * 0.32f * scale),
+                    V(0.09f, 0.09f, 0.09f) * scale, 0f, false);
+            }
+            return burst.gameObject;
+        }
+
+        /// <summary>治疗命中的柔和光点。</summary>
+        public GameObject CreateHealBurst()
+        {
+            Transform burst = Group("Ember relief", root);
+            Part(burst, gem, mint, V(0f, 0f, 0f), V(0.36f, 0.36f, 0.36f), 0f, false);
+            Part(burst, gem, spark, V(0f, 0.12f, 0f), V(0.20f, 0.20f, 0.20f), 18f, false);
+            return burst.gameObject;
+        }
+
         private Camera SetCameraAndLight()
         {
             Transform cameraTransform = Group("Diorama camera", root);
@@ -427,6 +455,7 @@ namespace Emberwatch
             camera.backgroundColor = HexColor(0x193942);
             camera.allowHDR = false;
             cameraTransform.gameObject.tag = "MainCamera";
+            CameraRestPosition = cameraTransform.position;
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = HexColor(0x899CAA);

@@ -31,11 +31,23 @@ namespace Emberwatch
             public float time;
         }
 
+        private sealed class BurstView
+        {
+            public GameObject body;
+            public float time;
+            public float life;
+            public Vector3 drift;
+        }
+
         private readonly DefenderView[] defenders = new DefenderView[RunState.Columns * RunState.Rows];
         private readonly Dictionary<int, GameObject> enemies = new Dictionary<int, GameObject>();
         private readonly HashSet<int> liveEnemies = new HashSet<int>();
         private readonly List<int> expiredEnemies = new List<int>();
         private readonly List<ShotView> shots = new List<ShotView>();
+        private readonly List<BurstView> bursts = new List<BurstView>();
+        private readonly Dictionary<int, float> hitFlash = new Dictionary<int, float>();
+        private float shake;
+        private float healGlow;
         private BattlefieldArt art;
         private Balance balance;
         private RunState run;
@@ -44,6 +56,7 @@ namespace Emberwatch
         private int selectedCard = -1;
         private int selectedSlot = -1;
         private bool showSelectionError;
+        private bool loggedSlots;
         private Vector2 handScroll;
         private ArmyCard playedCard;
         private Vector2 playedFrom;
@@ -102,10 +115,14 @@ namespace Emberwatch
             {
                 run.Shot -= OnShot;
                 run.EnemyShot -= OnEnemyShot;
+                run.Slain -= OnSlain;
+                run.Healed -= OnHealed;
             }
             run = new RunState(balance);
             run.Shot += OnShot;
             run.EnemyShot += OnEnemyShot;
+            run.Slain += OnSlain;
+            run.Healed += OnHealed;
             runPatchStatus = patchStatus;
             selectedSlot = -1;
             selectedCard = -1;
@@ -113,9 +130,15 @@ namespace Emberwatch
             handScroll = Vector2.zero;
             playedCard = null;
             speed = 1;
+            shake = 0f;
+            healGlow = 0f;
+            hitFlash.Clear();
             foreach (ShotView shot in shots)
                 Destroy(shot.body);
             shots.Clear();
+            foreach (BurstView burst in bursts)
+                Destroy(burst.body);
+            bursts.Clear();
         }
 
         private void OnDestroy()
@@ -127,6 +150,12 @@ namespace Emberwatch
 
         private void Update()
         {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                Application.Quit();
+                return;
+            }
+
             run.Tick(Time.deltaTime * speed);
             SyncDefenders();
             SyncEnemies();
@@ -141,6 +170,53 @@ namespace Emberwatch
                     shots.RemoveAt(i);
                 }
             }
+            UpdateBursts();
+            UpdateFeel();
+        }
+
+        /// <summary>击碎、治疗这类一次性反馈：生成短暂存在的小几何体并逐帧缩小。</summary>
+        private void UpdateBursts()
+        {
+            for (int i = bursts.Count - 1; i >= 0; i--)
+            {
+                BurstView burst = bursts[i];
+                burst.time += Time.deltaTime;
+                float t = Mathf.Clamp01(burst.time / Mathf.Max(0.01f, burst.life));
+                burst.body.transform.position += burst.drift * Time.deltaTime;
+                burst.body.transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.05f, t);
+                if (burst.time >= burst.life)
+                {
+                    Destroy(burst.body);
+                    bursts.RemoveAt(i);
+                }
+            }
+        }
+
+        /// <summary>镜头震动、受击闪光与治疗光晕的衰减。</summary>
+        private void UpdateFeel()
+        {
+            shake = Mathf.Max(0f, shake - Time.deltaTime * 2.4f);
+            healGlow = Mathf.Max(0f, healGlow - Time.deltaTime * 1.7f);
+            if (hitFlash.Count > 0)
+            {
+                var keys = new List<int>(hitFlash.Keys);
+                foreach (int id in keys)
+                {
+                    float remaining = hitFlash[id] - Time.deltaTime;
+                    if (remaining <= 0f)
+                        hitFlash.Remove(id);
+                    else
+                        hitFlash[id] = remaining;
+                }
+            }
+
+            Camera camera = art.Camera;
+            if (camera == null)
+                return;
+            Vector3 offset = shake > 0f
+                ? new Vector3(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-1f, 1f), 0f) * shake * 0.18f
+                : Vector3.zero;
+            camera.transform.position = art.CameraRestPosition + offset;
         }
 
         private void SyncDefenders()
@@ -256,6 +332,8 @@ namespace Emberwatch
             Vector3 start = UnitPoint(index) + Vector3.up * 0.72f;
             Vector3 end = EnemyPoint(enemy) + Vector3.up * 0.61f;
             AddShot(body, start, end);
+            if (UnitRules.BodyFor(run.UnitAt(slot)) == UnitRules.BodySiege)
+                shake = Mathf.Min(0.4f, shake + 0.05f);
         }
 
         private void OnEnemyShot(Enemy enemy, int index)
@@ -263,6 +341,37 @@ namespace Emberwatch
             Vector3 start = EnemyPoint(enemy) + Vector3.up * 0.68f;
             Vector3 end = UnitPoint(index) + Vector3.up * 0.58f;
             AddShot(art.CreateEnemyStrike(enemy.Kind), start, end);
+            shake = Mathf.Min(0.5f, shake + (enemy.Kind == EnemyKind.Brute ? 0.20f : 0.07f));
+        }
+
+        private void OnSlain(Enemy enemy)
+        {
+            Vector3 point = EnemyPoint(enemy) + Vector3.up * 0.5f;
+            GameObject burst = art.CreateBurst(enemy.Kind);
+            burst.transform.position = point;
+            bursts.Add(new BurstView
+            {
+                body = burst,
+                time = 0f,
+                life = 0.45f,
+                drift = new Vector3(0f, 0.55f, 0f)
+            });
+            hitFlash[enemy.Id] = 0.12f;
+            shake = Mathf.Min(0.6f, shake + (enemy.Kind == EnemyKind.Brute ? 0.26f : 0.08f));
+        }
+
+        private void OnHealed(int index)
+        {
+            GameObject burst = art.CreateHealBurst();
+            burst.transform.position = UnitPoint(index) + Vector3.up * 0.6f;
+            bursts.Add(new BurstView
+            {
+                body = burst,
+                time = 0f,
+                life = 0.5f,
+                drift = new Vector3(0f, 0.9f, 0f)
+            });
+            healGlow = 1f;
         }
 
         private void AddShot(GameObject body, Vector3 start, Vector3 end)
@@ -281,6 +390,11 @@ namespace Emberwatch
 
             guiScale = Mathf.Min(Screen.width / 1440f, Screen.height / 810f);
             guiOffset = new Vector2((Screen.width - 1440f * guiScale) * 0.5f, (Screen.height - 810f * guiScale) * 0.5f);
+            if (!loggedSlots)
+            {
+                loggedSlots = true;
+                LogSlotPositions();
+            }
             Matrix4x4 matrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(guiOffset, Quaternion.identity, Vector3.one * guiScale);
             DrawBoard();
@@ -294,6 +408,21 @@ namespace Emberwatch
                 DrawResult();
 
             GUI.matrix = matrix;
+        }
+
+        /// <summary>把 15 个格位的 GUI 屏幕坐标写进日志，供自动化验收脚本精确点击。</summary>
+        private void LogSlotPositions()
+        {
+            var text = new System.Text.StringBuilder("Emberwatch slots:");
+            for (int i = 0; i < run.Board.Length; i++)
+            {
+                Vector2 point = Project(BattlefieldArt.SlotPoint(i) + Vector3.up * 0.12f);
+                text.Append(' ').Append(i).Append('=').Append(Mathf.RoundToInt(point.x)).Append(',')
+                    .Append(Mathf.RoundToInt(point.y));
+            }
+            text.Append(" |card0=").Append(Mathf.RoundToInt(440f)).Append(",704");
+            text.Append(" |deploy=").Append(Mathf.RoundToInt(180f)).Append(",697");
+            Debug.Log(text.ToString());
         }
 
         private void CreateStyles()
