@@ -62,18 +62,30 @@
 
 | 文件 | 用途 |
 |---|---|
-| `01-build.png` | 备战与手牌（主视觉候选） |
+| `01-build.png` | 备战与手牌 |
 | `02-deploy.png` | 布防示意 |
-| `04-battle-mid.png` | 会战中段（推荐作主图） |
+| `04-battle-mid.png` | 会战中段 |
 | `05-battle-late.png` | 混战与击杀反馈 |
 
-建议再补一张 600×400 的封面图（角标 + 标题），可用 `04-battle-mid.png` 裁切。
+封面由 `tools/Make-Cover.ps1` 从战斗截图自动生成（会裁掉游戏内 UI 面板）：
+
+```powershell
+pwsh -NoProfile -File tools/Make-Cover.ps1
+```
+
+产物在 `Builds/release/art/`：
+
+| 文件 | 用途 |
+|---|---|
+| `cover-600x400.png` | DLsite 作品封面 |
+| `keyvisual-1200x800.png` | 介绍页主视觉 |
 
 ## 投稿前检查清单
 
 - [ ] 包内 `Third-Party-xLua.txt` 存在（xLua 许可要求）
 - [ ] `README_ja.txt` / `README_zh.txt` 在游戏根目录
-- [ ] 从解压后的干净目录启动测试过一次
+- [ ] 从解压后的干净目录启动测试过一次（`Package-DLsite.ps1` 已自动做）
 - [ ] 截图不含桌面其他窗口
+- [ ] 封面 600×400 已生成
 - [ ] 商店文案与包内说明的版本号一致
 - [ ] 确认未包含第三方商业游戏的任何素材
