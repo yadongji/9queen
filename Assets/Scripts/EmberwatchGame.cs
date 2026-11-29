@@ -47,6 +47,10 @@ namespace Emberwatch
         private int selectedSlot = -1;
         private bool showSelectionError;
         private bool loggedSlots;
+        private int draggingCard = -1;
+        private Vector2 dragPos;
+        private Vector2 dragOrigin;
+        private bool dragMoved;
         private Vector2 handScroll;
         private ArmyCard playedCard;
         private Vector2 playedFrom;
@@ -374,16 +378,21 @@ namespace Emberwatch
             }
             Matrix4x4 matrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(guiOffset, Quaternion.identity, Vector3.one * guiScale);
+
+            // 拖拽的松手必须在棋盘之前处理：棋盘上的按钮会先消费 MouseUp，
+            // 那样拖到格位上松手就会变成"点了一下格子"。
+            HandleDragRelease();
+
             DrawBoard();
             DrawSidePanel();
             DrawFooter();
             DrawPlayedCard();
+            DrawDragGhost();
 
             if (run.Phase == RunPhase.Reward)
                 DrawRewards();
             else if (run.Phase == RunPhase.Victory || run.Phase == RunPhase.Defeat)
                 DrawResult();
-
             GUI.matrix = matrix;
         }
 
@@ -503,25 +512,122 @@ namespace Emberwatch
             Text(new Rect(376, 602, 896, 28), SelectionStatus(), 16, Paper, true);
             Text(new Rect(1304, 602, 95, 28), $"手牌  {run.Hand.Count}", 14, Amber, true);
             float contentWidth = Mathf.Max(1020, run.Hand.Count * 143 - 7);
-            handScroll = GUI.BeginScrollView(new Rect(374, 632, 1025, 151), handScroll, new Rect(0, 0, contentWidth, 145));
+            var view = new Rect(374, 632, 1025, 151);
+            handScroll = GUI.BeginScrollView(view, handScroll, new Rect(0, 0, contentWidth, 145));
             for (int i = 0; i < run.Hand.Count; i++)
             {
                 ArmyCard card = run.Hand[i];
                 Rect hit = new Rect(i * 143, 4, 133, 140);
                 bool usable = run.Gold >= card.Cost;
-                DrawCard(hit, card, selectedCard == i, usable, false);
-                if (!GUI.Button(hit, GUIContent.none, button))
-                    continue;
+                DrawCard(hit, card, selectedCard == i || draggingCard == i, usable, false);
 
-                selectedSlot = -1;
-                showSelectionError = false;
-                if (card.Kind == CardKind.Supply)
-                    PlayCardAt(i, -1);
-                else
-                    selectedCard = selectedCard == i ? -1 : i;
-                break;
+                // 手牌区在滚动视图内，鼠标坐标是内容坐标；换算成 1440x810 的屏幕坐标，
+                // 才能和棋盘格位的投影坐标统一比较。
+                Vector2 screen = ContentToScreen(Event.current.mousePosition, view);
+                if (Event.current.type == EventType.MouseDown && Event.current.button == 0 && hit.Contains(Event.current.mousePosition))
+                {
+                    selectedSlot = -1;
+                    showSelectionError = false;
+                    if (card.Kind == CardKind.Supply || card.Kind == CardKind.Rally)
+                    {
+                        PlayCardAt(i, -1);
+                    }
+                    else
+                    {
+                        draggingCard = i;
+                        dragOrigin = screen;
+                        dragPos = screen;
+                        dragMoved = false;
+                    }
+                    Event.current.Use();
+                    break;
+                }
             }
+
+            if (draggingCard >= 0 && draggingCard < run.Hand.Count)
+            {
+                Vector2 screen = ContentToScreen(Event.current.mousePosition, view);
+                if (Event.current.type == EventType.MouseDrag)
+                {
+                    dragPos = screen;
+                    if ((screen - dragOrigin).sqrMagnitude > 36f)
+                        dragMoved = true;
+                    Event.current.Use();
+                }
+            }
+
             GUI.EndScrollView();
+        }
+
+        /// <summary>在棋盘绘制之前处理松手，避免格位按钮抢走 MouseUp。</summary>
+        private void HandleDragRelease()
+        {
+            if (draggingCard < 0 || draggingCard >= run.Hand.Count)
+                return;
+            if (Event.current.type != EventType.MouseUp || Event.current.button != 0)
+                return;
+
+            Vector2 released = Event.current.mousePosition;
+            bool wasDrag = dragMoved;
+            int card = draggingCard;
+            draggingCard = -1;
+            dragMoved = false;
+            Event.current.Use();
+
+            if (wasDrag)
+                DropCard(card, released);
+            else
+                selectedCard = selectedCard == card ? -1 : card;
+        }
+
+        /// <summary>滚动视图内的内容坐标 → 1440x810 的 GUI 屏幕坐标。</summary>
+        private Vector2 ContentToScreen(Vector2 content, Rect view)
+        {
+            return new Vector2(content.x - handScroll.x + view.x, content.y - handScroll.y + view.y);
+        }
+
+        /// <summary>拖拽松手：落在可放置格位上就出牌，否则取消。</summary>
+        private void DropCard(int handIndex, Vector2 screen)
+        {
+            int target = SlotAt(screen);
+            if (target >= 0 && run.CanPlayCard(handIndex, target))
+            {
+                PlayCardAt(handIndex, target, screen);
+                return;
+            }
+
+            if (target < 0)
+            {
+                run.ReportStatus("把卡牌拖到战场格位上才能部署。");
+                showSelectionError = true;
+            }
+            else
+            {
+                ArmyCard card = run.Hand[handIndex];
+                run.ReportStatus(card.Kind == CardKind.Drill
+                    ? "军令需要拖到已部署的部队上。"
+                    : "这里不能放置：需要空位或同类一阶部队。");
+                showSelectionError = true;
+            }
+            dragMoved = false;
+        }
+
+        /// <summary>找出屏幕坐标附近的格位，用于拖拽落点判定。</summary>
+        private int SlotAt(Vector2 screen)
+        {
+            int best = -1;
+            float bestDistance = 46f * 46f;
+            for (int i = 0; i < run.Board.Length; i++)
+            {
+                Vector2 point = Project(BattlefieldArt.SlotPoint(i));
+                float distance = (point - screen).sqrMagnitude;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = i;
+                }
+            }
+            return best;
         }
 
         private void DrawCard(Rect rect, ArmyCard card, bool selected, bool usable, bool large)
@@ -652,7 +758,7 @@ namespace Emberwatch
             }
         }
 
-        private void PlayCardAt(int index, int target)
+        private void PlayCardAt(int index, int target, Vector2? from = null)
         {
             ArmyCard card = run.Hand[index];
             if (!run.PlayCard(index, target))
@@ -663,7 +769,8 @@ namespace Emberwatch
             Vector2 destination = target >= 0
                 ? Project(BattlefieldArt.SlotPoint(target) + Vector3.up * 1.5f)
                 : new Vector2(185, 165);
-            AnimateCard(card, new Vector2(440 + index * 143 - handScroll.x, 704), destination);
+            Vector2 start = from ?? new Vector2(440 + index * 143 - handScroll.x, 704);
+            AnimateCard(card, start, destination);
             selectedCard = -1;
             showSelectionError = false;
         }
@@ -699,12 +806,16 @@ namespace Emberwatch
         private void DrawBoard()
         {
             bool building = run.Phase == RunPhase.Build;
+            bool dragging = building && draggingCard >= 0 && draggingCard < run.Hand.Count;
             for (int i = 0; i < run.Board.Length; i++)
             {
                 UnitSlot unit = run.Board[i];
                 Vector2 screen = Project(UnitPoint(i) + Vector3.up * (unit == null ? 0.12f : 1.04f));
                 if (building)
                 {
+                    if (dragging)
+                        DrawSlotHighlight(i, screen);
+
                     var marker = new Rect(screen.x - 22, screen.y - 14, 44, 28);
                     bool fusion = CanFuse(i);
                     bool validTarget = selectedCard >= 0 && run.CanPlayCard(selectedCard, i);
@@ -739,8 +850,67 @@ namespace Emberwatch
             }
         }
 
-        private bool CanFuse(int target)
+        /// <summary>
+        /// 拖拽时给每个格位画状态遮罩：
+        /// 可放置 → 呼吸式发光并描亮边；不可放置 → 压一层灰色。
+        /// </summary>
+        private void DrawSlotHighlight(int index, Vector2 screen)
         {
+            bool placeable = run.CanPlayCard(draggingCard, index);
+            var tile = new Rect(screen.x - 34, screen.y - 22, 68, 44);
+            bool hovered = tile.Contains(Event.current.mousePosition);
+
+            if (placeable)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
+                float alpha = (hovered ? 0.40f : 0.22f) + 0.12f * pulse;
+                Box(tile, new Color(0.42f, 0.95f, 0.76f, alpha));
+                Color edge = hovered ? Paper : Mint;
+                Box(new Rect(tile.x, tile.y, tile.width, 2), edge);
+                Box(new Rect(tile.x, tile.yMax - 2, tile.width, 2), edge);
+                Box(new Rect(tile.x, tile.y, 2, tile.height), edge);
+                Box(new Rect(tile.xMax - 2, tile.y, 2, tile.height), edge);
+                if (hovered)
+                    Box(new Rect(tile.x + 8, tile.y + 8, tile.width - 16, tile.height - 16),
+                        new Color(0.42f, 0.95f, 0.76f, 0.12f));
+            }
+            else
+            {
+                // 灰色：这格放不了（已有部队、币不够、或不是同类一阶可融合目标）
+                Box(tile, new Color(0.12f, 0.14f, 0.15f, hovered ? 0.62f : 0.46f));
+                Box(new Rect(tile.x, tile.y, tile.width, 1), new Color(0.45f, 0.48f, 0.50f, 0.55f));
+                Box(new Rect(tile.x, tile.yMax - 1, tile.width, 1), new Color(0.45f, 0.48f, 0.50f, 0.55f));
+            }
+        }
+
+        /// <summary>跟随鼠标的卡牌残影。</summary>
+        private void DrawDragGhost()
+        {
+            if (draggingCard < 0 || draggingCard >= run.Hand.Count)
+                return;
+            if (Event.current.type != EventType.Repaint)
+                return;
+
+            ArmyCard card = run.Hand[draggingCard];
+            Color accent = CardColor(card);
+            var ghost = new Rect(dragPos.x - 78, dragPos.y - 82, 156, 158);
+            int target = SlotAt(dragPos);
+            bool placeable = target >= 0 && run.CanPlayCard(draggingCard, target);
+
+            Box(new Rect(ghost.x + 5, ghost.y + 8, ghost.width, ghost.height), new Color32(4, 10, 14, 130));
+            Box(ghost, placeable ? accent : (Color)new Color32(96, 104, 106, 235));
+            Box(new Rect(ghost.x + 2, ghost.y + 2, ghost.width - 4, ghost.height - 4),
+                new Color32(20, 37, 41, 238));
+            Text(new Rect(ghost.x + 10, ghost.y + 7, ghost.width - 20, 22), card.Title, 16, Paper, true);
+            Text(new Rect(ghost.x + 10, ghost.y + 32, ghost.width - 20, 18),
+                card.Cost > 0 ? $"{card.Cost} 金" : "免费", 12, Amber);
+            Text(new Rect(ghost.x + 10, ghost.y + 54, ghost.width - 20, 24), card.Detail, 12, Fog);
+            Box(new Rect(ghost.x + 8, ghost.yMax - 30, ghost.width - 16, 1), new Color32(70, 92, 96, 200));
+            Text(new Rect(ghost.x + 10, ghost.yMax - 26, ghost.width - 20, 20),
+                placeable ? "松手放置" : "拖到亮起的格位", 12, placeable ? Mint : Fog);
+        }
+
+        private bool CanFuse(int target)        {
             UnitSlot unit = run.Board[target];
             if (selectedCard >= 0)
                 return unit != null && run.CanPlayCard(selectedCard, target) && run.Hand[selectedCard].Kind == CardKind.Recruit;
@@ -847,6 +1017,8 @@ namespace Emberwatch
         }
     }
 }
+
+
 
 
 

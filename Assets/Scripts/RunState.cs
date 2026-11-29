@@ -926,6 +926,13 @@ namespace Emberwatch
             return false;
         }
 
+        /// <summary>允许表现层写入提示文字（例如拖拽落点无效）。</summary>
+        public void ReportStatus(string message)
+        {
+            if (!string.IsNullOrEmpty(message))
+                Status = message;
+        }
+
         private static bool ValidSlot(int slot) => slot >= 0 && slot < Columns * Rows;
         private int RewardHealth() => Config.rewardHealth > 0 ? Config.rewardHealth : 5;
 
