@@ -442,12 +442,14 @@ namespace Emberwatch
         private Camera SetCameraAndLight()
         {
             Transform cameraTransform = Group("Diorama camera", root);
-            Vector3 target = V(-5.7f, 0f, -1.8f);
-            cameraTransform.position = target + V(9f, 21f, -26f);
+            // 战场已经按兵团规模铺开，镜头改为居中俯视并把视野放宽，
+            // 让两军阵列同时入画。
+            Vector3 target = V(0f, 0f, 0.4f);
+            cameraTransform.position = target + V(6.5f, 20.5f, -25.5f);
             cameraTransform.LookAt(target);
             Camera camera = cameraTransform.gameObject.AddComponent<Camera>();
             camera.orthographic = true;
-            camera.orthographicSize = 10.25f;
+            camera.orthographicSize = 11.1f;
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 105f;
             camera.depth = 10f;

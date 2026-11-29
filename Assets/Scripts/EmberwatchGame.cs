@@ -16,13 +16,6 @@ namespace Emberwatch
         private static readonly Color Mint = new Color32(131, 213, 188, 255);
         private static readonly Color[] UnitColors = { Mint, Amber, Red };
 
-        private sealed class DefenderView
-        {
-            public int unit;
-            public int rank;
-            public GameObject body;
-        }
-
         private sealed class ShotView
         {
             public GameObject body;
@@ -39,13 +32,10 @@ namespace Emberwatch
             public Vector3 drift;
         }
 
-        private readonly DefenderView[] defenders = new DefenderView[RunState.Columns * RunState.Rows];
-        private readonly Dictionary<int, GameObject> enemies = new Dictionary<int, GameObject>();
-        private readonly HashSet<int> liveEnemies = new HashSet<int>();
-        private readonly List<int> expiredEnemies = new List<int>();
         private readonly List<ShotView> shots = new List<ShotView>();
         private readonly List<BurstView> bursts = new List<BurstView>();
         private readonly Dictionary<int, float> hitFlash = new Dictionary<int, float>();
+        private CrowdArt crowd;
         private float shake;
         private float healGlow;
         private BattlefieldArt art;
@@ -81,12 +71,14 @@ namespace Emberwatch
         {
             Application.targetFrameRate = 60;
             art = new BattlefieldArt(transform);
+            crowd = new CrowdArt(transform);
             balance = BalancePatch.ReadBase();
             LoadPatch();
             ApplyUnitLooks();
+            crowd.SetRoster(balance);
             ResetRun();
             for (int unit = 0; unit < balance.units.Length; unit++)
-                art.UnitPortrait(unit);
+                crowd.Portrait(unit);
         }
 
         private void ApplyUnitLooks()
@@ -146,6 +138,7 @@ namespace Emberwatch
             art?.Dispose();
             if (font != null)
                 Destroy(font);
+            crowd?.Dispose();
         }
 
         private void Update()
@@ -157,8 +150,7 @@ namespace Emberwatch
             }
 
             run.Tick(Time.deltaTime * speed);
-            SyncDefenders();
-            SyncEnemies();
+            DrawRegiments();
             for (int i = shots.Count - 1; i >= 0; i--)
             {
                 ShotView shot = shots[i];
@@ -172,6 +164,84 @@ namespace Emberwatch
             }
             UpdateBursts();
             UpdateFeel();
+        }
+
+        /// <summary>
+        /// 把每个格位展开成一个兵团、每个敌人展开成一支小队，最后一次性实例化提交。
+        /// 这是"百人／千人同屏"的关键：模拟层不变，表现层按编制放大。
+        /// </summary>
+        private void DrawRegiments()
+        {
+            int squads = 0;
+            for (int i = 0; i < run.Board.Length; i++)
+            {
+                UnitSlot unit = run.Board[i];
+                if (unit == null || unit.Health <= 0)
+                    continue;
+                UnitSpec spec = run.UnitAt(unit);
+                Vector3 point = UnitPoint(i);
+                crowd.DrawRegiment(CrowdArt.FriendlyKey(unit.UnitIndex, unit.Rank), point,
+                    Quaternion.identity, RegimentSize(spec), i * 977 + 13, RegimentSpread(spec));
+                squads++;
+            }
+
+            foreach (Enemy enemy in run.Enemies)
+            {
+                Vector3 point = EnemyPoint(enemy);
+                crowd.DrawRegiment(CrowdArt.EnemyKey(enemy.Kind), point,
+                    Quaternion.LookRotation(Vector3.back), SquadSize(enemy.Kind),
+                    enemy.Id * 613 + 7, SquadSpread(enemy.Kind));
+                squads++;
+            }
+
+            crowd.Flush();
+
+            if (Time.frameCount % 90 == 0)
+                Debug.Log($"DrawRegiments: friendly={squads - run.Enemies.Count} enemy={run.Enemies.Count} " +
+                          $"phase={run.Phase}");
+        }
+
+        private static int RegimentSize(UnitSpec spec)
+        {
+            switch (UnitRules.BodyFor(spec))
+            {
+                case UnitRules.BodySiege: return 3;
+                case UnitRules.BodyCaster: return 6;
+                default: return 10;
+            }
+        }
+
+        private static float RegimentSpread(UnitSpec spec)
+        {
+            switch (UnitRules.BodyFor(spec))
+            {
+                case UnitRules.BodySiege: return 0.86f;
+                case UnitRules.BodyCaster: return 0.52f;
+                default: return 0.46f;
+            }
+        }
+
+        private static int SquadSize(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Brute: return 3;
+                case EnemyKind.Charger: return 5;
+                case EnemyKind.Spitter: return 4;
+                case EnemyKind.Splitter: return 4;
+                case EnemyKind.Volatile: return 4;
+                default: return 6;
+            }
+        }
+
+        private static float SquadSpread(EnemyKind kind)
+        {
+            switch (kind)
+            {
+                case EnemyKind.Brute: return 0.88f;
+                case EnemyKind.Volatile: return 0.56f;
+                default: return 0.48f;
+            }
         }
 
         /// <summary>击碎、治疗这类一次性反馈：生成短暂存在的小几何体并逐帧缩小。</summary>
@@ -219,53 +289,6 @@ namespace Emberwatch
             camera.transform.position = art.CameraRestPosition + offset;
         }
 
-        private void SyncDefenders()
-        {
-            for (int i = 0; i < defenders.Length; i++)
-            {
-                UnitSlot unit = run.Board[i];
-                DefenderView view = defenders[i];
-                if (unit == null || unit.Health <= 0)
-                {
-                    if (view != null)
-                    {
-                        Destroy(view.body);
-                        defenders[i] = null;
-                    }
-                    continue;
-                }
-                if (view == null || view.unit != unit.UnitIndex || view.rank != unit.Rank)
-                {
-                    if (view != null)
-                        Destroy(view.body);
-                    GameObject body = CreateSquad(unit);
-                    body.transform.position = UnitPoint(i);
-                    view = new DefenderView { unit = unit.UnitIndex, rank = unit.Rank, body = body };
-                    defenders[i] = view;
-                }
-                MoveView(view.body.transform, UnitPoint(i), true);
-            }
-        }
-
-        private GameObject CreateSquad(UnitSlot unit)
-        {
-            var squad = new GameObject("Friendly squad");
-            squad.transform.SetParent(transform, false);
-            UnitSpec spec = run.UnitAt(unit);
-            string body = UnitRules.BodyFor(spec);
-            // 器械与施法者单独成组，步兵显示三名成员以体现编制规模。
-            int count = body == UnitRules.BodySiege || body == UnitRules.BodyCaster ? 1 : 3;
-            for (int member = 0; member < count; member++)
-            {
-                Transform model = art.CreateDefender(unit.UnitIndex, unit.Rank).transform;
-                model.SetParent(squad.transform, false);
-                float side = member == 0 ? 0 : member == 1 ? -0.35f : 0.35f;
-                model.localPosition = new Vector3(side, 0f, member == 0 ? 0.23f : -0.17f);
-                model.localScale = Vector3.one * (count == 1 ? 0.91f : member == 0 ? 0.72f : 0.60f);
-            }
-            return squad;
-        }
-
         private Vector3 UnitPoint(int index)
         {
             UnitSlot unit = run.Board[index];
@@ -277,52 +300,6 @@ namespace Emberwatch
         private static Vector3 EnemyPoint(Enemy enemy)
         {
             return BattlefieldArt.LanePoint(enemy.PositionLane, enemy.Progress);
-        }
-
-        private void MoveView(Transform body, Vector3 point, bool friendly)
-        {
-            if (run.Phase != RunPhase.Battle)
-            {
-                body.SetPositionAndRotation(point, Quaternion.identity);
-                return;
-            }
-            Vector3 direction = point - body.position;
-            direction.y = 0;
-            if (direction.sqrMagnitude > 0.0008f)
-            {
-                Quaternion target = Quaternion.LookRotation(friendly ? direction : -direction);
-                body.rotation = Quaternion.RotateTowards(body.rotation, target, Time.deltaTime * 390f * speed);
-            }
-            body.position = Vector3.Lerp(body.position, point, Mathf.Clamp01(Time.deltaTime * 22f * speed));
-        }
-
-        private void SyncEnemies()
-        {
-            liveEnemies.Clear();
-            foreach (Enemy enemy in run.Enemies)
-            {
-                liveEnemies.Add(enemy.Id);
-                if (!enemies.TryGetValue(enemy.Id, out GameObject body))
-                {
-                    body = art.CreateEnemy(enemy.Kind);
-                    body.transform.position = EnemyPoint(enemy);
-                    enemies.Add(enemy.Id, body);
-                }
-                Vector3 point = EnemyPoint(enemy);
-                point.y += Mathf.Abs(Mathf.Sin(Time.time * 7f + enemy.Id)) * 0.055f;
-                MoveView(body.transform, point, false);
-            }
-            expiredEnemies.Clear();
-            foreach (KeyValuePair<int, GameObject> view in enemies)
-            {
-                if (!liveEnemies.Contains(view.Key))
-                    expiredEnemies.Add(view.Key);
-            }
-            foreach (int id in expiredEnemies)
-            {
-                Destroy(enemies[id]);
-                enemies.Remove(id);
-            }
         }
 
         private void OnShot(int index, Enemy enemy)
@@ -631,7 +608,7 @@ namespace Emberwatch
             Box(new Rect(rect.x, rect.yMax - 1, rect.width, 1), Color.Lerp(wash, accent, 0.45f));
             if (card.Kind == CardKind.Recruit && Event.current.type == EventType.Repaint)
             {
-                Texture2D portrait = art.UnitPortrait(card.UnitIndex);
+                Texture2D portrait = crowd.Portrait(card.UnitIndex);
                 if (portrait != null)
                 {
                     GUI.DrawTexture(rect, portrait, ScaleMode.ScaleToFit);
@@ -870,3 +847,6 @@ namespace Emberwatch
         }
     }
 }
+
+
+

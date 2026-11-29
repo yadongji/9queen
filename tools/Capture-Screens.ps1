@@ -13,8 +13,8 @@
     坐标基于 1440x810 的 GUI 逻辑坐标，按窗口实际尺寸等比换算。
 #>
 param(
-    [string]$Exe = 'E:\大战僵尸\unity\Emberwatch\Builds\Windows-0.3.1\Emberwatch.exe',
-    [string]$OutDir = 'E:\大战僵尸\unity\Emberwatch\Builds\shots-0.3.1'
+    [string]$Exe = 'E:\大战僵尸\unity\Emberwatch\Builds\Windows-0.3.2\Emberwatch.exe',
+    [string]$OutDir = 'E:\大战僵尸\unity\Emberwatch\Builds\shots-0.3.2'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -72,6 +72,9 @@ if (!(Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | 
 Get-Process Emberwatch -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
 
+$playerLog = "$env:USERPROFILE\AppData\LocalLow\Emberwatch\Emberwatch\Player.log"
+Remove-Item $playerLog -ErrorAction SilentlyContinue
+
 Write-Host '启动游戏...'
 $proc = Start-Process -FilePath $Exe -PassThru
 for ($i = 0; $i -lt 40; $i++) {
@@ -82,7 +85,22 @@ for ($i = 0; $i -lt 40; $i++) {
 if ($proc.HasExited) { throw '游戏启动后立即退出。' }
 $hwnd = $proc.MainWindowHandle
 Write-Host ("窗口句柄 {0}，标题 '{1}'" -f $hwnd, $proc.MainWindowTitle)
-Start-Sleep -Seconds 2
+Start-Sleep -Seconds 3
+
+# 格位屏幕坐标由游戏自己打印，镜头或分辨率变化时会自动跟着变。
+$slotLine = $null
+for ($i = 0; $i -lt 20 -and !$slotLine; $i++) {
+    $slotLine = (Select-String -Path $playerLog -Pattern 'Emberwatch slots:' -ErrorAction SilentlyContinue |
+        Select-Object -First 1).Line
+    if (!$slotLine) { Start-Sleep -Milliseconds 400 }
+}
+if (!$slotLine) { throw '没能在日志里找到格位坐标。' }
+
+$slots = @{}
+foreach ($m in [regex]::Matches($slotLine, '(\d+)=(\d+),(\d+)')) {
+    $slots[[int]$m.Groups[1].Value] = @([int]$m.Groups[2].Value, [int]$m.Groups[3].Value)
+}
+Write-Host ("读取到 {0} 个格位坐标" -f $slots.Count)
 
 # 窗口尺寸换算：GUI 逻辑坐标 1440x810 → 实际客户区
 $size = Get-ClientSize $hwnd
@@ -95,14 +113,6 @@ Save-Shot $hwnd (Join-Path $OutDir '01-build.png')
 
 # 手牌每次出牌后会左移，所以固定点第一张牌的位置即可稳定出牌。
 $firstCard = @(440, 704)
-$slots = @{
-    2  = @(956, 405)
-    7  = @(921, 467)
-    8  = @(1005, 485)
-    11 = @(801, 511)
-    12 = @(885, 529)
-    13 = @(969, 547)
-}
 $plan = @(
     @{ Slot = 7 },    # 灰槊卫 → 中列前排
     @{ Slot = 12 },   # 灰槊卫 → 中列后排
@@ -136,3 +146,4 @@ Save-Shot $hwnd (Join-Path $OutDir '06-after.png')
 Write-Host '关闭游戏...'
 Get-Process Emberwatch -ErrorAction SilentlyContinue | Stop-Process -Force
 Write-Host "截图目录：$OutDir"
+
