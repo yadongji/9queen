@@ -1,0 +1,279 @@
+{
+  "startingGold": 21,
+  "startingHealth": 26,
+  "rewardGold": 6,
+  "rewardHealth": 6,
+  "rewardDamagePercent": 25,
+  "units": [
+    {
+      "id": "warden",
+      "name": "灰槊卫",
+      "description": "生命较高，适合顶在前线。",
+      "body": "guard",
+      "trait": "none",
+      "tint": "teal",
+      "cost": 5,
+      "health": 105,
+      "damage": 13,
+      "range": 1.18,
+      "interval": 0.68,
+      "splash": 0,
+      "traitPower": 0
+    },
+    {
+      "id": "scout",
+      "name": "巡炬手",
+      "description": "射得远，可照顾相邻的通道。",
+      "body": "ranger",
+      "trait": "none",
+      "tint": "ochre",
+      "cost": 6,
+      "health": 56,
+      "damage": 10,
+      "range": 2.75,
+      "interval": 0.54,
+      "splash": 0,
+      "traitPower": 0
+    },
+    {
+      "id": "mortar",
+      "name": "鸣炉炮",
+      "description": "炮弹同时击伤目标周围的敌人。",
+      "body": "siege",
+      "trait": "none",
+      "tint": "vermilion",
+      "cost": 8,
+      "health": 74,
+      "damage": 22,
+      "range": 3.2,
+      "interval": 1.43,
+      "splash": 1.35,
+      "traitPower": 0
+    },
+    {
+      "id": "spearman",
+      "name": "裂灰矛手",
+      "description": "长矛贯穿前列，连带击伤身后的敌人。",
+      "body": "guard",
+      "trait": "pierce",
+      "tint": "ivory",
+      "cost": 7,
+      "health": 88,
+      "damage": 17,
+      "range": 1.45,
+      "interval": 0.82,
+      "splash": 0,
+      "traitPower": 30
+    },
+    {
+      "id": "healer",
+      "name": "余烬医者",
+      "description": "不攻击，持续修补附近受创最重的守军。",
+      "body": "caster",
+      "trait": "mend",
+      "tint": "mint",
+      "cost": 6,
+      "health": 48,
+      "damage": 9,
+      "range": 0.6,
+      "interval": 1.1,
+      "splash": 0,
+      "traitPower": 320
+    },
+    {
+      "id": "chanter",
+      "name": "誓火吟者",
+      "description": "为相邻守军提升伤害，越拥挤收益越高。",
+      "body": "caster",
+      "trait": "rally",
+      "tint": "violet",
+      "cost": 7,
+      "health": 52,
+      "damage": 8,
+      "range": 2.2,
+      "interval": 0.9,
+      "splash": 0,
+      "traitPower": 18
+    }
+  ],
+  "enemies": [
+    {
+      "id": "runner",
+      "name": "泥沼游卒",
+      "ability": "none",
+      "health": 31,
+      "damage": 5,
+      "gateDamage": 1,
+      "speed": 0.125,
+      "interval": 0.9,
+      "range": 0,
+      "armor": 0,
+      "scale": 1
+    },
+    {
+      "id": "charger",
+      "name": "烬骥骑手",
+      "ability": "charge",
+      "health": 46,
+      "damage": 7,
+      "gateDamage": 2,
+      "speed": 0.155,
+      "interval": 0.78,
+      "range": 0,
+      "armor": 0,
+      "scale": 0.92
+    },
+    {
+      "id": "brute",
+      "name": "沼角兽",
+      "ability": "none",
+      "health": 106,
+      "damage": 11,
+      "gateDamage": 3,
+      "speed": 0.083,
+      "interval": 1.05,
+      "range": 0,
+      "armor": 25,
+      "scale": 1.5
+    },
+    {
+      "id": "volatile",
+      "name": "爆囊蠕者",
+      "ability": "volatile",
+      "health": 40,
+      "damage": 10,
+      "gateDamage": 4,
+      "speed": 0.135,
+      "interval": 2.2,
+      "range": 0,
+      "armor": 0,
+      "scale": 0.95
+    },
+    {
+      "id": "splitter",
+      "name": "裂体泥胎",
+      "ability": "split",
+      "health": 72,
+      "damage": 8,
+      "gateDamage": 2,
+      "speed": 0.095,
+      "interval": 1.1,
+      "range": 0,
+      "armor": 10,
+      "scale": 1.22
+    },
+    {
+      "id": "spitter",
+      "name": "喷焰巫祝",
+      "ability": "ranged",
+      "health": 58,
+      "damage": 9,
+      "gateDamage": 1,
+      "speed": 0.105,
+      "interval": 1.15,
+      "range": 2.1,
+      "armor": 0,
+      "scale": 1
+    }
+  ],
+  "waves": [
+    {
+      "name": "灰烬探路",
+      "briefing": "游卒试探渡口，先让前排站住。",
+      "roster": [
+        { "id": "runner", "count": 7 }
+      ],
+      "clearGold": 7,
+      "spawnInterval": 0.75,
+      "healthScale": 0.85
+    },
+    {
+      "name": "裂坡突袭",
+      "briefing": "骑手会突然加速，别让它们穿过侧翼。",
+      "roster": [
+        { "id": "runner", "count": 8 },
+        { "id": "charger", "count": 3 }
+      ],
+      "clearGold": 8,
+      "spawnInterval": 0.7,
+      "healthScale": 1
+    },
+    {
+      "name": "熔渣列阵",
+      "briefing": "角兽披着厚甲，钝击效果不佳。",
+      "roster": [
+        { "id": "runner", "count": 10 },
+        { "id": "brute", "count": 3 }
+      ],
+      "clearGold": 8,
+      "spawnInterval": 0.66,
+      "healthScale": 1.12
+    },
+    {
+      "name": "红崖密行",
+      "briefing": "爆囊贴近即炸，远程要先点掉它们。",
+      "roster": [
+        { "id": "runner", "count": 12 },
+        { "id": "charger", "count": 4 },
+        { "id": "volatile", "count": 3 }
+      ],
+      "clearGold": 9,
+      "spawnInterval": 0.62,
+      "healthScale": 1.25
+    },
+    {
+      "name": "余火冲关",
+      "briefing": "裂体泥胎倒下会分出新敌，注意补刀。",
+      "roster": [
+        { "id": "runner", "count": 14 },
+        { "id": "splitter", "count": 4 },
+        { "id": "brute", "count": 4 }
+      ],
+      "clearGold": 10,
+      "spawnInterval": 0.58,
+      "healthScale": 1.4
+    },
+    {
+      "name": "巫祝远炬",
+      "briefing": "巫祝隔着半场吐火，冲阵要快。",
+      "roster": [
+        { "id": "runner", "count": 14 },
+        { "id": "spitter", "count": 3 },
+        { "id": "charger", "count": 4 },
+        { "id": "volatile", "count": 3 }
+      ],
+      "clearGold": 11,
+      "spawnInterval": 0.56,
+      "healthScale": 1.5
+    },
+    {
+      "name": "泥潮压境",
+      "briefing": "六种敌兵混编，阵线要能兼顾前后。",
+      "roster": [
+        { "id": "runner", "count": 14 },
+        { "id": "brute", "count": 4 },
+        { "id": "splitter", "count": 3 },
+        { "id": "spitter", "count": 3 },
+        { "id": "charger", "count": 4 }
+      ],
+      "clearGold": 12,
+      "spawnInterval": 0.55,
+      "healthScale": 1.55
+    },
+    {
+      "name": "终焰倾泻",
+      "briefing": "倾巢而出的一战，守住渡口的火。",
+      "roster": [
+        { "id": "runner", "count": 15 },
+        { "id": "brute", "count": 4 },
+        { "id": "splitter", "count": 3 },
+        { "id": "spitter", "count": 3 },
+        { "id": "volatile", "count": 3 },
+        { "id": "charger", "count": 4 }
+      ],
+      "clearGold": 14,
+      "spawnInterval": 0.55,
+      "healthScale": 1.45
+    }
+  ]
+}
