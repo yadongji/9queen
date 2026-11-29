@@ -1,0 +1,29 @@
+# Emberwatch 版本与构建配置
+# 这是唯一的版本号来源：编辑器菜单、批处理构建、打包脚本都读这里。
+# 修改后请提交到版本控制，构建产物会带上这个版本号。
+
+version: 0.3.0
+productName: Emberwatch
+companyName: Emberwatch
+bundleIdentifier: com.emberwatch.game
+scene: Assets/Scenes/Emberwatch.unity
+
+# 构建产物目录（相对工程根目录）
+outputRoot: Builds
+
+# 目标平台：目前只发布 Windows x64 单机版
+target: StandaloneWindows64
+
+# 图形 API：DLsite 单机分发优先 D3D11，兼容性最好
+graphicsApis:
+  - Direct3D11
+
+window:
+  width: 1440
+  height: 810
+  fullscreen: false
+
+# 热更新：Lua 补丁目录与清单
+hotfix:
+  patchFolder: Assets/StreamingAssets/Patches
+  manifestName: patch_manifest.json

@@ -70,9 +70,22 @@ namespace Emberwatch
             art = new BattlefieldArt(transform);
             balance = BalancePatch.ReadBase();
             LoadPatch();
+            ApplyUnitLooks();
             ResetRun();
             for (int unit = 0; unit < balance.units.Length; unit++)
                 art.UnitPortrait(unit);
+        }
+
+        private void ApplyUnitLooks()
+        {
+            var bodies = new string[balance.units.Length];
+            var tints = new string[balance.units.Length];
+            for (int unit = 0; unit < balance.units.Length; unit++)
+            {
+                bodies[unit] = UnitRules.BodyFor(balance.units[unit]);
+                tints[unit] = balance.units[unit].tint;
+            }
+            art.SetUnitLooks(bodies, tints);
         }
 
         private bool LoadPatch()
@@ -162,7 +175,10 @@ namespace Emberwatch
         {
             var squad = new GameObject("Friendly squad");
             squad.transform.SetParent(transform, false);
-            int count = unit.UnitIndex == 2 ? 1 : 3;
+            UnitSpec spec = run.UnitAt(unit);
+            string body = UnitRules.BodyFor(spec);
+            // 器械与施法者单独成组，步兵显示三名成员以体现编制规模。
+            int count = body == UnitRules.BodySiege || body == UnitRules.BodyCaster ? 1 : 3;
             for (int member = 0; member < count; member++)
             {
                 Transform model = art.CreateDefender(unit.UnitIndex, unit.Rank).transform;
@@ -212,7 +228,7 @@ namespace Emberwatch
                 liveEnemies.Add(enemy.Id);
                 if (!enemies.TryGetValue(enemy.Id, out GameObject body))
                 {
-                    body = art.CreateEnemy(enemy.Brute);
+                    body = art.CreateEnemy(enemy.Kind);
                     body.transform.position = EnemyPoint(enemy);
                     enemies.Add(enemy.Id, body);
                 }
@@ -246,7 +262,7 @@ namespace Emberwatch
         {
             Vector3 start = EnemyPoint(enemy) + Vector3.up * 0.68f;
             Vector3 end = UnitPoint(index) + Vector3.up * 0.58f;
-            AddShot(art.CreateEnemyStrike(enemy.Brute), start, end);
+            AddShot(art.CreateEnemyStrike(enemy.Kind), start, end);
         }
 
         private void AddShot(GameObject body, Vector3 start, Vector3 end)
@@ -413,8 +429,8 @@ namespace Emberwatch
                 new Color32(20, 37, 41, 255));
             Rect artRect = new Rect(rect.x + 8, rect.y + 26, rect.width - 16, large ? 91 : 56);
             DrawCardInsignia(artRect, card, accent);
-            Text(new Rect(rect.x + 9, rect.y + 3, rect.width - 40, 20),
-                card.Kind == CardKind.Recruit ? "部队" : card.Kind == CardKind.Drill ? "军令" : "补给", 12, accent, true);
+            Text(new Rect(rect.x + 9, rect.y + 3, rect.width - 62, 20), KindLabel(card.Kind), 12, accent, true);
+            Text(new Rect(rect.xMax - 55, rect.y + 3, 20, 20), RarityLabel(card.Rarity), 12, RarityColor(card.Rarity), true);
             Text(new Rect(rect.xMax - 37, rect.y + 3, 32, 20), card.Cost > 0 ? $"{card.Cost} 金" : "免费", 12, Amber, true);
             float nameY = artRect.yMax + 4;
             Text(new Rect(rect.x + 9, nameY, rect.width - 15, 26), card.Title, large ? 20 : 17, usable ? Paper : Fog, true);
@@ -423,11 +439,60 @@ namespace Emberwatch
                 Box(new Rect(rect.x + 3, rect.yMax - 4, rect.width - 6, 2), accent);
         }
 
-        private static Color CardColor(ArmyCard card)
+        private Color CardColor(ArmyCard card)
         {
             if (card.Kind == CardKind.Recruit)
-                return UnitColors[card.UnitIndex % UnitColors.Length];
-            return card.Kind == CardKind.Drill ? new Color32(184, 160, 223, 255) : new Color32(133, 201, 235, 255);
+                return TintColor(run.Config.units[card.UnitIndex].tint);
+            switch (card.Kind)
+            {
+                case CardKind.Drill: return new Color32(184, 160, 223, 255);
+                case CardKind.Rally: return new Color32(240, 168, 120, 255);
+                default: return new Color32(133, 201, 235, 255);
+            }
+        }
+
+        private static string KindLabel(CardKind kind)
+        {
+            switch (kind)
+            {
+                case CardKind.Recruit: return "部队";
+                case CardKind.Drill: return "军令";
+                case CardKind.Rally: return "誓火";
+                default: return "补给";
+            }
+        }
+
+        private static Color TintColor(string tint)
+        {
+            switch (tint)
+            {
+                case "ochre": return new Color32(0xC3, 0x8B, 0x48, 255);
+                case "vermilion": return new Color32(0xC8, 0x66, 0x36, 255);
+                case "ivory": return new Color32(0xE1, 0xCF, 0x9F, 255);
+                case "mint": return new Color32(0x83, 0xD5, 0xBC, 255);
+                case "violet": return new Color32(0xB8, 0xA0, 0xDF, 255);
+                default: return new Color32(0x35, 0x9D, 0x94, 255);
+            }
+        }
+
+        private static string RarityLabel(CardRarity rarity)
+        {
+            switch (rarity)
+            {
+                case CardRarity.Rare: return "稀";
+                case CardRarity.Uncommon: return "良";
+                default: return "常";
+            }
+        }
+
+        private static Color RarityColor(CardRarity rarity)
+        {
+            switch (rarity)
+            {
+                case CardRarity.Rare: return new Color32(253, 187, 99, 255);
+                case CardRarity.Uncommon: return new Color32(131, 213, 188, 255);
+                default: return new Color32(159, 185, 181, 255);
+            }
         }
 
         private void DrawCardInsignia(Rect rect, ArmyCard card, Color accent)
@@ -537,8 +602,8 @@ namespace Emberwatch
                     var marker = new Rect(screen.x - 22, screen.y - 14, 44, 28);
                     bool fusion = CanFuse(i);
                     bool validTarget = selectedCard >= 0 && run.CanPlayCard(selectedCard, i);
-                    Color mark = selectedSlot == i ? new Color32(83, 88, 62, 255) : Ink;
-                    Box(marker, validTarget ? new Color32(19, 72, 60, 255) : mark);
+                    Color mark = selectedSlot == i ? (Color)new Color32(83, 88, 62, 255) : Ink;
+                    Box(marker, validTarget ? (Color)new Color32(19, 72, 60, 255) : mark);
                     Box(new Rect(marker.x, marker.yMax - 2, marker.width, 2), fusion ? Amber : validTarget ? Mint : Line);
                     string title = unit == null ? "+" : fusion ? "升阶" : unit.Rank + " 阶";
                     if (GUI.Button(marker, title, slotButton))
@@ -654,7 +719,7 @@ namespace Emberwatch
         private bool Action(Rect rect, string title, bool primary)
         {
             bool hovered = rect.Contains(Event.current.mousePosition);
-            Box(rect, primary ? (hovered ? new Color32(127, 87, 47, 255) : new Color32(93, 65, 41, 255)) : Field);
+            Box(rect, primary ? (hovered ? (Color)new Color32(127, 87, 47, 255) : (Color)new Color32(93, 65, 41, 255)) : Field);
             Box(new Rect(rect.x, rect.yMax - 2, rect.width, 2), primary ? Amber : Line);
             return GUI.Button(rect, title, button);
         }

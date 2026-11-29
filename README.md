@@ -1,45 +1,73 @@
 # 余烬渡口 · Emberwatch
 
-Windows x64 单机卡牌会战原型。玩家用手牌招募和强化部队，在渡口安排前后阵位，再派双方军团进入同一片低多边形 3D 战场。两军接近、寻敌、交火，直到一方全军溃败。
+Windows x64 单机卡牌会战游戏。玩家用手牌招募部队、在渡口布防，再派双方军团进入同一片低多边形 3D 战场；八场会战之后守住渡口的火。
+
+日常开发请看 **[WORKFLOW.md](WORKFLOW.md)**（环境、三条命令、版本源、热更链路）。
 
 ## 试玩
 
-1. 双击 `Builds/Windows-0.2.0/Emberwatch.exe`，或解压 `Emberwatch-0.2.0-Windows-x64.zip` 后运行其中的 `Emberwatch.exe`。保留同目录的游戏数据和 DLL。
-2. 选择底部手牌，点击阵位打出。可以先把鸣炉炮放在前排中间，两张灰槊卫放在它的两侧。部队牌会消耗金币和牌本身。
-3. 部队牌也可打到同类一阶部队上，直接升二阶。点击已部署的部队可以移动或合成。淬火军令给选中部队提高伤害，渡口补给可补充士气和金币。
-4. 点击「两军出阵」。会战结束后，从三张牌中选一张加入手牌，并获得一张援军牌。战败扣除军团士气，士气耗尽则结束。
+双击 `Builds/Windows-0.3.0/Emberwatch.exe`。要点：
 
-## 配置和热更新
+1. 底部选中手牌，点击战场空位部署。灰槊卫放前排，巡炬手/鸣炉炮放后排。
+2. 同名牌打到同类一阶部队上可融合升阶（最高三阶，伤害与生命大幅提升）。
+3. 「淬火军令」强化选中部队；「渡口补给」「誓火重燃」补金币与士气。
+4. 点「两军出阵」开战。战后三选一，并自动补一张援军牌。
+5. 士气归零或决战失利即结束。
 
-基础兵种、敌人、奖励和波次配置在 [emberwatch_balance.json](Assets/Resources/emberwatch_balance.json)。本地 Lua 补丁的起点是 [emberwatch_balance.lua](Assets/StreamingAssets/Patches/emberwatch_balance.lua)。补丁里的波次下标从 1 开始，兵种通过配置里的 `id` 匹配。
+## 内容规模（0.3.0）
 
-Unity 使用随包 Lua 文件启动。把同名文件放在 `Application.persistentDataPath/Patches/` 可覆盖随包版本。Windows 构建使用 `%USERPROFILE%\AppData\LocalLow\Emberwatch\Emberwatch\Patches\emberwatch_balance.lua`。
+- **6 个兵种**：灰槊卫（抗线）、巡炬手（远程）、鸣炉炮（溅射）、裂灰矛手（穿刺）、余烬医者（治疗）、誓火吟者（相邻增伤）
+- **6 种敌人**：泥沼游卒、烬骥骑手（冲锋）、沼角兽（厚甲）、爆囊蠕者（自爆）、裂体泥胎（分裂）、喷焰巫祝（远程）
+- **8 场会战**，逐波引入新敌种，终战为混编军团
+- **卡牌稀有度**：常 / 良 / 稀，影响卡面与奖励池
 
-备战时点「读取 Lua 补丁」。空白首波立即应用，已开始的对局在下一局才切换。语法错误或数值越界沿用上次有效配置。补丁在本地执行，无网络下载步骤。
+## 配置与热更新
+
+基础配置在 [`Assets/Resources/emberwatch_balance.json`](Assets/Resources/emberwatch_balance.json)。
+Lua 补丁示例在 [`Assets/StreamingAssets/Patches/emberwatch_balance.lua`](Assets/StreamingAssets/Patches/emberwatch_balance.lua)。
+
+补丁放在 `%USERPROFILE%\AppData\LocalLow\Emberwatch\Emberwatch\Patches\` 即可覆盖随包版本；
+带 `patch_manifest.json` 时会先做 SHA-256 校验，校验失败自动回退。详见 WORKFLOW。
 
 ```lua
 return {
     schema = 1,
     revision = "tuning-01",
     startingGold = 23,
-    units = { scout = { damage = 14, interval = 0.45 } },
-    waves = { [1] = { runners = 9 } },
+    units = { scout = { damage = 11, interval = 0.50 } },
+    waves = { [1] = { clearGold = 9, roster = { runner = 6 } } },
 }
 ```
 
-xLua 使用 Tencent `v2.1.16_ndkr21b_with_win` 的运行时 C# 源码和 Lua 5.3 Windows x64 DLL。Unity 2021.2 及以上使用静态 `AssemblyBuilder.DefineDynamicAssembly` API。原始许可在 [LICENSE.TXT](Assets/ThirdParty/xLua/LICENSE.TXT)。[Tencent xLua 发行页](https://github.com/Tencent/xLua/releases/tag/v2.1.16_ndkr21b_with_win)
+## 数值验证
 
-## Windows 构建
+规则层不依赖 `UnityEngine`，可以直接用 PowerShell 跑完整对局：
 
-用 [Open Unity.cmd](Open%20Unity.cmd) 打开 Unity 6.3 LTS 6000.3.29f1 工程。可在 [Emberwatch 场景](Assets/Scenes/Emberwatch.unity) 中按 Play，或从菜单选择 **Emberwatch → Build Windows x64**。命令把编辑器和包管理器的临时文件写到项目的 `Builds/.unity-work`。 [Unity 官方发行页](https://unity.com/releases/editor/whats-new/6000.3.29f1)
+```powershell
+pwsh -NoProfile -File tools/Test-EmberwatchCore.ps1   # 规则回归
+pwsh -NoProfile -File tools/Probe-Balance.ps1         # 贪婪 AI 平衡探测
+```
 
-构建产物位于 `Builds/Windows-0.2.0`。DLsite 候选 ZIP 使用整个输出目录，并附 xLua 许可。Windows 成品已用鼠标完成六场满士气通关，验证了双方主动进击、牌效生效及战后选牌。
+## 构建
 
-纯 C# 战斗规则可用 PowerShell 7 运行 `tools/Test-EmberwatchCore.ps1`。
+```powershell
+pwsh -NoProfile -File tools/Build-Windows.ps1
+```
+
+版本号唯一来源是 `ProjectSettings/build-config.yaml`。产物在 `Builds/Windows-<version>/`，
+附 `build-info.txt` 与 xLua 许可文件。
 
 ## 素材
 
-首版低多边形几何由项目生成。下列免费资源可用于后续替换模型，导入时从 Unity 账户领取并保留来源记录。
+低多边形几何全部由 [`BattlefieldArt.cs`](Assets/Scripts/BattlefieldArt.cs) 在运行时用基础棱柱/宝石网格拼装，
+不依赖外部模型资源。若后续替换为 Asset Store 免费模型，请保留来源与许可记录。
 
-- 中世纪装备和道具。 [STYLIZED Fantasy Armory](https://assetstore.unity.com/packages/3d/environments/fantasy/stylized-fantasy-armory-low-poly-3d-art-249203)
-- 低面数人形。 [Low Poly Medieval Peasants](https://assetstore.unity.com/packages/3d/characters/humanoids/humans/low-poly-medieval-peasants-free-lowpoly-medieval-fantasy-series-122225)
+## 第三方
+
+- [xLua](https://github.com/Tencent/xLua)（MIT），原始许可见 [`Assets/ThirdParty/xLua/LICENSE.TXT`](Assets/ThirdParty/xLua/LICENSE.TXT)
+- 构建后的包内附带 `Third-Party-xLua.txt`
+
+## 版权
+
+本工程代码、配置与程序化美术均为原创，玩法类型（卡牌 + 塔防 + roguelite）属公共类型，未包含任何第三方商业游戏的
+代码、美术、音频或数据。

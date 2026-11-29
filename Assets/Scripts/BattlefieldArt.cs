@@ -115,6 +115,9 @@ namespace Emberwatch
             cyan = MakeMaterial(shader, "River glass", 0x81CFC1, true);
             warCloth = MakeMaterial(shader, "Mire standard", 0xB24734);
             enemyGlow = MakeMaterial(shader, "Mire strike", 0xF05D49, true);
+            mint = MakeMaterial(shader, "Ember herb", 0x83D5BC, true);
+            violet = MakeMaterial(shader, "Oath violet", 0xB8A0DF, true);
+            shaderCache = shader;
 
             Camera = SetCameraAndLight();
             BuildWater();
@@ -672,26 +675,26 @@ namespace Emberwatch
                 Vector3.one, 0f, false);
         }
 
-        private void BuildShieldGuard(Transform unit)
+        private void BuildShieldGuard(Transform unit, Material color)
         {
             Part(unit, taper, steel, V(0f, 1.08f, 0.02f), V(0.43f, 0.20f, 0.42f));
-            Part(unit, gem, teal, V(0f, 1.22f, 0f), V(0.14f, 0.27f, 0.27f), 20f);
+            Part(unit, gem, color, V(0f, 1.22f, 0f), V(0.14f, 0.27f, 0.27f), 20f);
             Part(unit, hex, steel, V(-0.29f, 0.83f, 0f), V(0.25f, 0.19f, 0.37f));
             Part(unit, hex, steel, V(0.29f, 0.83f, 0f), V(0.25f, 0.19f, 0.37f));
             Part(unit, hex, gold, V(-0.29f, 0.61f, 0.32f), V(0.51f, 0.37f, 0.105f), -9f);
-            Part(unit, box, teal, V(-0.29f, 0.61f, 0.38f), V(0.31f, 0.43f, 0.069f), -9f);
+            Part(unit, box, color, V(-0.29f, 0.61f, 0.38f), V(0.31f, 0.43f, 0.069f), -9f);
             Part(unit, box, gold, V(-0.29f, 0.61f, 0.427f), V(0.084f, 0.35f, 0.026f), -9f);
             Rod(unit, box, wood, V(0.31f, 0.23f, -0.04f), V(0.43f, 1.13f, 0.33f), 0.065f);
             Rod(unit, cone, steel, V(0.43f, 1.07f, 0.31f), V(0.47f, 1.43f, 0.47f), 0.16f);
         }
 
-        private void BuildRanger(Transform unit)
+        private void BuildRanger(Transform unit, Material color)
         {
-            Part(unit, gem, ochre, V(0f, 1.11f, -0.01f), V(0.50f, 0.53f, 0.43f), 0f);
+            Part(unit, gem, color, V(0f, 1.11f, -0.01f), V(0.50f, 0.53f, 0.43f), 0f);
             Part(unit, box, skin, V(0f, 0.99f, 0.20f), V(0.22f, 0.12f, 0.052f));
             Rod(unit, box, wood, V(-0.22f, 0.56f, -0.25f), V(0.29f, 1.04f, -0.27f), 0.19f);
-            Rod(unit, hex, ochre, V(-0.23f, 0.76f, 0.05f), V(-0.37f, 0.72f, 0.29f), 0.14f);
-            Rod(unit, hex, ochre, V(0.23f, 0.76f, 0.05f), V(0.34f, 0.70f, 0.26f), 0.14f);
+            Rod(unit, hex, color, V(-0.23f, 0.76f, 0.05f), V(-0.37f, 0.72f, 0.29f), 0.14f);
+            Rod(unit, hex, color, V(0.23f, 0.76f, 0.05f), V(0.34f, 0.70f, 0.26f), 0.14f);
             Vector3 low = V(0.23f, 0.43f, 0.22f);
             Vector3 mid = V(0.46f, 0.77f, 0.42f);
             Vector3 high = V(0.23f, 1.11f, 0.32f);
@@ -700,7 +703,7 @@ namespace Emberwatch
             Rod(unit, box, ivory, low, high, 0.021f);
         }
 
-        private void BuildMortar(Transform unit)
+        private void BuildMortar(Transform unit, Material color)
         {
             Part(unit, box, wood, V(0f, 0.42f, -0.02f), V(0.7f, 0.1f, 0.72f));
             for (int side = -1; side <= 1; side += 2)
@@ -708,13 +711,26 @@ namespace Emberwatch
                 float x = side * 0.39f;
                 Rod(unit, hex, darkStone, V(x - 0.08f, 0.39f, -0.02f), V(x + 0.08f, 0.39f, -0.02f), 0.48f);
                 Rod(unit, hex, gold, V(x - 0.095f, 0.39f, -0.02f), V(x + 0.095f, 0.39f, -0.02f), 0.27f);
-                Part(unit, box, vermilion, V(side * 0.27f, 0.54f, -0.02f), V(0.16f, 0.24f, 0.55f));
+                Part(unit, box, color, V(side * 0.27f, 0.54f, -0.02f), V(0.16f, 0.24f, 0.55f));
             }
 
             Rod(unit, hex, darkStone, V(0f, 0.61f, -0.18f), V(0f, 1.00f, 0.31f), 0.54f);
             Rod(unit, hex, gold, V(0f, 0.95f, 0.26f), V(0f, 1.03f, 0.37f), 0.57f);
             Rod(unit, hex, clothDark, V(0f, 1.03f, 0.37f), V(0f, 1.047f, 0.392f), 0.35f);
             Part(unit, gem, fire, V(0f, 1.09f, 0.16f), V(0.16f, 0.22f, 0.16f), 10f, false);
+        }
+
+        private void BuildCaster(Transform unit, Material color, int unitIndex)
+        {
+            // 施法者：长袍、兜帽与法杖，靠法球颜色区分医者与吟者。
+            Part(unit, cone, clothDark, V(0f, 0.62f, 0f), V(0.62f, 0.92f, 0.56f));
+            Part(unit, cone, color, V(0f, 0.94f, 0f), V(0.44f, 0.42f, 0.42f));
+            Part(unit, hex, skin, V(0f, 1.06f, 0.04f), V(0.30f, 0.26f, 0.29f));
+            Part(unit, cone, color, V(0f, 1.20f, -0.02f), V(0.34f, 0.36f, 0.34f));
+            Part(unit, box, gold, V(0f, 0.72f, -0.26f), V(0.30f, 0.09f, 0.06f));
+            Rod(unit, box, wood, V(0.34f, 0.12f, 0.16f), V(0.40f, 1.28f, 0.22f), 0.06f);
+            Part(unit, gem, unitIndex == 4 ? mint : violet, V(0.40f, 1.36f, 0.22f), V(0.20f, 0.26f, 0.20f), 0f, false);
+            Part(unit, gem, spark, V(0.40f, 1.36f, 0.22f), V(0.10f, 0.13f, 0.10f), 0f, false);
         }
 
         private void Torch(Transform parent, Vector3 position)
