@@ -1,0 +1,699 @@
+{
+  "battlefield": {
+    "fieldWidth": 16,
+    "yMin": -2.5,
+    "yMax": 2.5,
+    "princessStartX": 2,
+    "princessMinX": 1.5,
+    "princessMaxX": 13.5,
+    "princessSpeed": 2.2,
+    "troopSpeed": 1.5,
+    "frontX": 5,
+    "midX": 4,
+    "backX": 3,
+    "towerX": 0,
+    "separationRadius": 0.3,
+    "yWeight": 0.65,
+    "meleeEngageY": 0.8,
+    "rangedEngageY": 2.5,
+    "leftSpawnX": 0,
+    "reinforceInterval": 1.5,
+    "reinforceBatchSize": 3,
+    "maxActiveFriendlyUnits": 768,
+    "spatialCellSize": 1.0,
+    "targetCandidatesPerCell": 64,
+    "separationCandidatesPerCell": 32,
+    "reinforceApproachSpeedMult": 1.5,
+    "targetAlertRange": 6
+  },
+  "economy": {
+    "rerollBaseCost": 10,
+    "rerollStepCost": 10,
+    "refitCost": 10,
+    "refitHealFraction": 0.2,
+    "handKeepLimit": 2,
+    "wellSellGold": 10,
+    "seed": 20261130
+  },
+  "factions": [
+    {
+      "id": "void",
+      "themeColor": "#8166BB",
+      "mirrorFallbackColor": "#E4A34B"
+    },
+    {
+      "id": "spell",
+      "themeColor": "#4A9FD0",
+      "mirrorFallbackColor": "#CB6F8E"
+    },
+    {
+      "id": "greed",
+      "themeColor": "#CD9D41",
+      "mirrorFallbackColor": "#5BAE91"
+    }
+  ],
+  "cards": [
+    {
+      "id": "princess",
+      "name": "虚无骑士",
+      "faction": "void",
+      "type": "Princess",
+      "health": 120,
+      "damage": 14,
+      "range": 1.35,
+      "interval": 0.78,
+      "cleaveRadius": 1.45,
+      "cleaveMaxTargets": 3,
+      "cleaveDamageMultiplier": 0.68,
+      "friendlyDeathsPerTrigger": 3,
+      "deathShield": 10,
+      "shieldDuration": 3.2,
+      "deathAttackBonus": 1
+    },
+    {
+      "id": "ash_squire",
+      "name": "灰烬侍从",
+      "faction": "void",
+      "type": "Troop",
+      "health": 26,
+      "damage": 4,
+      "armor": 1,
+      "range": 0.9,
+      "interval": 0.72,
+      "baseUnitCount": 7,
+      "initialDeployCount": 4,
+      "formationShape": "Phalanx",
+      "unitSpacing": 0.27,
+      "formationBand": "Front",
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 2,
+      "extraHealthPerUpgrade": 5,
+      "extraDamagePerUpgrade": 1,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "bone_lancer",
+      "name": "骸骨枪骑",
+      "faction": "void",
+      "type": "Troop",
+      "health": 21,
+      "damage": 8,
+      "armorPierce": 3,
+      "range": 1.28,
+      "interval": 1.1,
+      "baseUnitCount": 5,
+      "initialDeployCount": 4,
+      "formationShape": "Column",
+      "unitSpacing": 0.29,
+      "formationBand": "Mid",
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 2,
+      "extraHealthPerUpgrade": 4,
+      "extraDamagePerUpgrade": 2,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "ghost_crossbow",
+      "name": "幽魂弩手",
+      "faction": "void",
+      "type": "Troop",
+      "health": 15,
+      "damage": 5,
+      "range": 2.9,
+      "interval": 1.02,
+      "baseUnitCount": 5,
+      "initialDeployCount": 4,
+      "formationShape": "Skirmish",
+      "unitSpacing": 0.41,
+      "formationBand": "Back",
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 2,
+      "extraHealthPerUpgrade": 3,
+      "extraDamagePerUpgrade": 1,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "wraith_beacon",
+      "name": "冥火灯塔",
+      "faction": "void",
+      "type": "Tower",
+      "health": 40,
+      "damage": 16,
+      "range": 6.5,
+      "interval": 1.45,
+      "splash": 0.88,
+      "attackSpeedPerFriendlyDeath": 0.04,
+      "maxLevel": 3,
+      "extraHealthPerUpgrade": 8,
+      "extraDamagePerUpgrade": 3,
+      "attackSpeedPerUpgrade": 0.12
+    },
+    {
+      "id": "bone_camp",
+      "name": "亡者兵营",
+      "faction": "void",
+      "type": "Building",
+      "health": 70,
+      "effect": "expand_squad",
+      "effectPower": 2,
+      "maxLevel": 3,
+      "extraHealthPerUpgrade": 14,
+      "effectFractionPerUpgrade": 0.5
+    },
+    {
+      "id": "ember_charm",
+      "name": "余烬护符",
+      "faction": "void",
+      "type": "Enchantment",
+      "effect": "revive",
+      "effectPower": 0.28
+    },
+    {
+      "id": "void_banner",
+      "name": "冥旗",
+      "faction": "void",
+      "type": "Tome",
+      "effect": "cross_banner",
+      "effectPower": 2,
+      "secondaryPower": 0.12
+    },
+    {
+      "id": "tome_recruit",
+      "name": "紧急征召",
+      "faction": "void",
+      "type": "Tome",
+      "effect": "recruit",
+      "effectPower": 2
+    },
+    {
+      "id": "arcane_princess",
+      "name": "秘法公主",
+      "faction": "spell",
+      "type": "Princess",
+      "health": 94,
+      "damage": 11,
+      "range": 3.25,
+      "interval": 1.08,
+      "chainTargets": 3,
+      "chainDamage": 8,
+      "chainRadius": 1.55
+    },
+    {
+      "id": "spell_armor",
+      "name": "魔铠术士",
+      "faction": "spell",
+      "type": "Troop",
+      "health": 42,
+      "damage": 6,
+      "armor": 3,
+      "range": 0.95,
+      "interval": 0.93,
+      "baseUnitCount": 4,
+      "initialDeployCount": 4,
+      "formationShape": "Phalanx",
+      "unitSpacing": 0.34,
+      "formationBand": "Front",
+      "healthPerTome": 3,
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 1,
+      "extraHealthPerUpgrade": 8,
+      "extraDamagePerUpgrade": 1,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "resonance_priest",
+      "name": "共鸣祭司",
+      "faction": "spell",
+      "type": "Troop",
+      "health": 23,
+      "damage": 5,
+      "range": 1.6,
+      "interval": 1.12,
+      "baseUnitCount": 3,
+      "initialDeployCount": 3,
+      "formationShape": "Column",
+      "unitSpacing": 0.31,
+      "formationBand": "Mid",
+      "attackAuraFraction": 0.24,
+      "attackAuraRange": 1.9,
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 1,
+      "extraHealthPerUpgrade": 5,
+      "extraDamagePerUpgrade": 1,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "star_mage",
+      "name": "星咏法师",
+      "faction": "spell",
+      "type": "Troop",
+      "health": 18,
+      "damage": 8,
+      "range": 3.15,
+      "interval": 1.38,
+      "baseUnitCount": 3,
+      "initialDeployCount": 3,
+      "formationShape": "Skirmish",
+      "unitSpacing": 0.46,
+      "formationBand": "Back",
+      "attackPerEnchantStack": 0.35,
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 1,
+      "extraHealthPerUpgrade": 4,
+      "extraDamagePerUpgrade": 2,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "salvation_spire",
+      "name": "救赎尖塔",
+      "faction": "spell",
+      "type": "Tower",
+      "health": 35,
+      "damage": 0,
+      "range": 7,
+      "interval": 1.25,
+      "healAmount": 10,
+      "maxLevel": 3,
+      "extraHealthPerUpgrade": 7,
+      "attackSpeedPerUpgrade": 0.12,
+      "effectFractionPerUpgrade": 0.25
+    },
+    {
+      "id": "great_library",
+      "name": "大书库",
+      "faction": "spell",
+      "type": "Building",
+      "health": 42,
+      "effect": "copy_enchant",
+      "effectChance": 0.7,
+      "maxLevel": 3,
+      "extraHealthPerUpgrade": 8,
+      "effectFractionPerUpgrade": 0.2
+    },
+    {
+      "id": "lightning_rune",
+      "name": "引雷符文",
+      "faction": "spell",
+      "type": "Enchantment",
+      "effect": "chain",
+      "effectPower": 4,
+      "effectCount": 1,
+      "chainRadius": 1.45
+    },
+    {
+      "id": "martyr_rune",
+      "name": "殉爆符文",
+      "faction": "spell",
+      "type": "Enchantment",
+      "effect": "explode",
+      "effectPower": 9,
+      "explosionRadiusX": 1.15,
+      "explosionRadiusY": 0.84
+    },
+    {
+      "id": "sacrifice_copy",
+      "name": "献祭抄录",
+      "faction": "spell",
+      "type": "Tome",
+      "effect": "sacrifice_tomes",
+      "effectPower": 3
+    },
+    {
+      "id": "greed_princess",
+      "name": "贪婪公主",
+      "faction": "greed",
+      "type": "Princess",
+      "health": 113,
+      "speed": 1.55,
+      "damage": 38,
+      "range": 3.95,
+      "interval": 1.7,
+      "armorPierce": 2,
+      "extraGoldPerKill": 3
+    },
+    {
+      "id": "gold_mercenary",
+      "name": "黄金佣兵",
+      "faction": "greed",
+      "type": "Troop",
+      "health": 26,
+      "damage": 4,
+      "armor": 1,
+      "range": 1.05,
+      "interval": 0.76,
+      "baseUnitCount": 5,
+      "initialDeployCount": 4,
+      "formationShape": "Phalanx",
+      "unitSpacing": 0.28,
+      "formationBand": "Front",
+      "goldPerExtraUnit": 18,
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 2,
+      "extraHealthPerUpgrade": 5,
+      "extraDamagePerUpgrade": 1,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "alley_thief",
+      "name": "暗巷窃贼",
+      "faction": "greed",
+      "type": "Troop",
+      "health": 22,
+      "damage": 9,
+      "speed": 2.75,
+      "range": 0.88,
+      "interval": 0.72,
+      "baseUnitCount": 4,
+      "initialDeployCount": 3,
+      "formationShape": "Skirmish",
+      "unitSpacing": 0.43,
+      "formationBand": "Mid",
+      "huntRanged": true,
+      "maxLevel": 3,
+      "extraUnitsPerUpgrade": 2,
+      "extraHealthPerUpgrade": 4,
+      "extraDamagePerUpgrade": 2,
+      "attackSpeedPerUpgrade": 0.08
+    },
+    {
+      "id": "coin_repeater",
+      "name": "投币连发塔",
+      "faction": "greed",
+      "type": "Tower",
+      "health": 39,
+      "damage": 7,
+      "range": 6.65,
+      "interval": 0.9,
+      "attackSpeedPerGold": 0.008,
+      "maxLevel": 3,
+      "extraHealthPerUpgrade": 8,
+      "extraDamagePerUpgrade": 1,
+      "attackSpeedPerUpgrade": 0.12
+    },
+    {
+      "id": "royal_treasury",
+      "name": "皇家金库",
+      "faction": "greed",
+      "type": "Building",
+      "health": 44,
+      "effect": "treasury",
+      "effectPower": 9,
+      "level": 1,
+      "maxLevel": 3,
+      "extraHealthPerUpgrade": 9,
+      "effectFractionPerUpgrade": 1.0
+    },
+    {
+      "id": "gilded_beacon",
+      "name": "镀金灯塔",
+      "faction": "greed",
+      "type": "Building",
+      "health": 42,
+      "effect": "gild_neighbors",
+      "effectPower": 0.08,
+      "secondaryPower": 0.07,
+      "aura": "income",
+      "auraPower": 2,
+      "maxLevel": 3,
+      "extraHealthPerUpgrade": 8,
+      "effectFractionPerUpgrade": 0.5
+    },
+    {
+      "id": "gild_mark",
+      "name": "点金印记",
+      "faction": "greed",
+      "type": "Enchantment",
+      "effect": "kill_gold",
+      "effectPower": 2,
+      "effectChance": 0.32
+    },
+    {
+      "id": "overinvestment",
+      "name": "超额投资",
+      "faction": "greed",
+      "type": "Tome",
+      "cost": 18,
+      "effect": "investment",
+      "effectPower": 0.22
+    },
+    {
+      "id": "asset_mortgage",
+      "name": "资产抵押",
+      "faction": "greed",
+      "type": "Tome",
+      "effect": "mortgage",
+      "effectPower": 12
+    }
+  ],
+  "pressure": {
+    "firstEnemyCount": 20,
+    "lastEnemyCount": 45,
+    "startGold": 30,
+    "enemyId": "soul",
+    "pulseSize": 4,
+    "pulseDelay": 1.1,
+    "withinPulseInterval": 0.09,
+    "placements": [
+      {
+        "card": "princess",
+        "x": 2,
+        "y": 2
+      },
+      {
+        "card": "ash_squire",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "card": "ash_squire",
+        "x": 2,
+        "y": 3
+      }
+    ],
+    "acceptance": {
+      "minimumDamagedWins": 3,
+      "maximumAdjacentHpDrop": 40,
+      "transitionCounts": [
+        26,
+        27
+      ]
+    }
+  },
+  "matchup": {
+    "startGold": 42,
+    "enemyIds": [
+      "soul",
+      "spear",
+      "deadeye"
+    ],
+    "waveSizes": [
+      18,
+      24,
+      30
+    ],
+    "pulseSize": 5,
+    "pulseDelay": 1.75,
+    "withinPulseInterval": 0.12,
+    "builds": [
+      {
+        "id": "void",
+        "faction": "void",
+        "placements": [
+          {
+            "card": "princess",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "card": "ash_squire",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "card": "bone_lancer",
+            "x": 2,
+            "y": 3
+          },
+          {
+            "card": "ghost_crossbow",
+            "x": 1,
+            "y": 3
+          },
+          {
+            "card": "bone_camp",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "card": "wraith_beacon",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "card": "ember_charm",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "card": "void_banner",
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "spell",
+        "faction": "spell",
+        "placements": [
+          {
+            "card": "arcane_princess",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "card": "spell_armor",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "card": "spell_armor",
+            "x": 2,
+            "y": 3
+          },
+          {
+            "card": "resonance_priest",
+            "x": 1,
+            "y": 3
+          },
+          {
+            "card": "star_mage",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "card": "salvation_spire",
+            "x": 1,
+            "y": 2
+          },
+          {
+            "card": "great_library",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "card": "lightning_rune",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "card": "martyr_rune",
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "greed",
+        "faction": "greed",
+        "placements": [
+          {
+            "card": "greed_princess",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "card": "gold_mercenary",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "card": "gold_mercenary",
+            "x": 2,
+            "y": 3
+          },
+          {
+            "card": "alley_thief",
+            "x": 1,
+            "y": 3
+          },
+          {
+            "card": "coin_repeater",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "card": "royal_treasury",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "card": "gilded_beacon",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "card": "gild_mark",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "card": "overinvestment",
+            "x": 2,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "mixed",
+        "faction": "void",
+        "placements": [
+          {
+            "card": "princess",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "card": "gold_mercenary",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "card": "spell_armor",
+            "x": 2,
+            "y": 3
+          },
+          {
+            "card": "bone_lancer",
+            "x": 1,
+            "y": 3
+          },
+          {
+            "card": "star_mage",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "card": "salvation_spire",
+            "x": 1,
+            "y": 2
+          },
+          {
+            "card": "royal_treasury",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "card": "lightning_rune",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "card": "void_banner",
+            "x": 2,
+            "y": 2
+          }
+        ]
+      }
+    ]
+  }
+}

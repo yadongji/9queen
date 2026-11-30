@@ -4,7 +4,7 @@
     在不启动 Unity 编辑器的情况下，用 Unity 自带的 Roslyn 编译器对工程做类型检查。
 
 .DESCRIPTION
-    直接读取 Assets/Scripts 与 Assets/Editor 下的 C# 源码，引用 Unity 6 的引擎程序集、
+    读取 Emberwatch 的 Assets/Scripts 与 Assets/Editor 源码，引用 Unity 6 的引擎程序集、
     UnityEditor 程序集以及工程里的插件 DLL，编译成内存中的临时程序集。
     这样可以在批处理构建之前快速发现语法和类型错误，避免每次都要等编辑器导入。
 
@@ -26,12 +26,15 @@ $unityData = Get-UnityDataPath -UnityExe $unity
 $csc = Join-Path $unityData 'MonoBleedingEdge\lib\mono\4.5\csc.exe'
 if (!(Test-Path $csc)) { throw "找不到 Unity Roslyn 编译器：$csc" }
 
+$ninequeenRuntime = (Join-Path $project 'Assets\Scripts\Ninequeen') + [IO.Path]::DirectorySeparatorChar
 $sources = @(Get-ChildItem (Join-Path $project 'Assets/Scripts') -Filter '*.cs' -Recurse |
+    Where-Object { !$_.FullName.StartsWith($ninequeenRuntime, [StringComparison]::OrdinalIgnoreCase) } |
     ForEach-Object { $_.FullName })
 $sources += @(Get-ChildItem (Join-Path $project 'Assets/ThirdParty') -Filter '*.cs' -Recurse |
     ForEach-Object { $_.FullName })
 if ($Editor) {
     $sources += @(Get-ChildItem (Join-Path $project 'Assets/Editor') -Filter '*.cs' -Recurse |
+        Where-Object Name -ne 'NinequeenGreyboxValidation.cs' |
         ForEach-Object { $_.FullName })
 }
 if ($sources.Count -eq 0) { throw '没有找到要编译的 C# 源码。' }

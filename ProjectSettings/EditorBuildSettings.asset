@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/NinequeenBattle.unity
+    guid: 312399e378f44571aac81d5437624816
+  - enabled: 1
     path: Assets/Scenes/Emberwatch.unity
     guid: 8287abc3023a48adbc91b7ef82006003
   m_configObjects: {}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Emberwatch
 {
@@ -69,6 +70,7 @@ namespace Emberwatch
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Open()
         {
+            if (SceneManager.GetActiveScene().name != "Emberwatch") return;
             if (FindAnyObjectByType<EmberwatchGame>() == null)
                 new GameObject("Emberwatch").AddComponent<EmberwatchGame>();
         }

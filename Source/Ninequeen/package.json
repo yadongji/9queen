@@ -1,0 +1,7 @@
+{
+  "name": "com.ninequeen.rules",
+  "version": "1.0.0",
+  "displayName": "9queen Rules",
+  "description": "The engine-independent 9queen battlefield model.",
+  "unity": "6000.0"
+}

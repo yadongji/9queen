@@ -1,0 +1,724 @@
+{
+  "chapter": "第一章 · 余烬的号令",
+  "faction": "void",
+  "cards": [
+    {
+      "id": "tome_ember",
+      "name": "余烬祷言",
+      "faction": "void",
+      "type": "Tome",
+      "cost": 0,
+      "health": 0,
+      "damage": 0,
+      "range": 0,
+      "interval": 0,
+      "splash": 0,
+      "aura": "",
+      "auraPower": 0,
+      "expand": 0,
+      "effect": "heal",
+      "effectPower": 30,
+      "spawnCardId": "",
+      "effectInterval": 0,
+      "effectCount": 0
+    },
+    {
+      "id": "tome_fire",
+      "name": "冥火诏令",
+      "faction": "void",
+      "type": "Tome",
+      "cost": 0,
+      "health": 0,
+      "damage": 0,
+      "range": 0,
+      "interval": 0,
+      "splash": 0,
+      "aura": "",
+      "auraPower": 0,
+      "expand": 0,
+      "effect": "wave_buff",
+      "effectPower": 20,
+      "spawnCardId": "",
+      "effectInterval": 3,
+      "effectCount": 3
+    },
+    {
+      "id": "enchant_blood",
+      "name": "染血地砖",
+      "faction": "void",
+      "type": "Enchantment",
+      "cost": 0,
+      "health": 0,
+      "damage": 0,
+      "range": 0,
+      "interval": 0,
+      "splash": 0,
+      "aura": "",
+      "auraPower": 0,
+      "expand": 0,
+      "effect": "damage",
+      "effectPower": 0.4,
+      "spawnCardId": ""
+    },
+    {
+      "id": "enchant_wall",
+      "name": "坚壁符文",
+      "faction": "void",
+      "type": "Enchantment",
+      "cost": 0,
+      "health": 0,
+      "damage": 0,
+      "range": 0,
+      "interval": 0,
+      "splash": 0,
+      "aura": "",
+      "auraPower": 0,
+      "expand": 0,
+      "effect": "armor",
+      "effectPower": 3,
+      "spawnCardId": ""
+    }
+  ],
+  "enemies": [
+    {
+      "id": "soul",
+      "name": "虚无游魂",
+      "faction": "void",
+      "health": 30,
+      "damage": 5,
+      "speed": 1.0,
+      "interval": 1.0,
+      "range": 1.0,
+      "armor": 0
+    },
+    {
+      "id": "spear",
+      "name": "虚无枪兵",
+      "faction": "void",
+      "health": 45,
+      "damage": 7,
+      "speed": 1.4,
+      "interval": 1.1,
+      "range": 1.0,
+      "armor": 0
+    },
+    {
+      "id": "colossus",
+      "name": "虚无巨像",
+      "faction": "void",
+      "health": 110,
+      "damage": 12,
+      "speed": 0.6,
+      "interval": 1.4,
+      "range": 1.0,
+      "armor": 2
+    },
+    {
+      "id": "void_queen",
+      "name": "腐化女王",
+      "faction": "void",
+      "health": 400,
+      "damage": 20,
+      "speed": 0.5,
+      "interval": 1.2,
+      "range": 1.0,
+      "armor": 4,
+      "isBoss": true
+    },
+    {
+      "id": "deadeye",
+      "name": "荒野射手",
+      "faction": "rebels",
+      "ranged": true,
+      "health": 22,
+      "damage": 6,
+      "speed": 0.95,
+      "interval": 1.3,
+      "range": 3.2,
+      "armor": 0,
+      "killGold": 1
+    }
+  ],
+  "stages": [
+    {
+      "id": "prologue-1",
+      "title": "余烬的号令",
+      "brief": "渡口只剩残兵。贤者，重新布下第一道防线。",
+      "startGold": 20,
+      "expandEvery": 2,
+      "startingHand": 6,
+      "drawPerWave": 2,
+      "rules": [],
+      "pool": [
+        "princess",
+        "ash_squire",
+        "ghost_crossbow"
+      ],
+      "deck": [
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ghost_crossbow",
+        "ghost_crossbow",
+        "ghost_crossbow",
+        "ghost_crossbow"
+      ],
+      "intro": "余烬未冷，王座未倒。",
+      "outro": "第一道防线立住了。",
+      "waves": [
+        {
+          "name": "试探",
+          "spawnInterval": 0.5,
+          "clearGold": 5,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 6
+            }
+          ]
+        },
+        {
+          "name": "余烬",
+          "spawnInterval": 0.46,
+          "clearGold": 5,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 8
+            }
+          ]
+        },
+        {
+          "name": "游魂",
+          "spawnInterval": 0.44,
+          "clearGold": 6,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 8
+            },
+            {
+              "id": "spear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "枪影",
+          "spawnInterval": 0.4,
+          "clearGold": 6,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 10
+            },
+            {
+              "id": "spear",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "压境",
+          "spawnInterval": 0.38,
+          "clearGold": 7,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 12
+            },
+            {
+              "id": "spear",
+              "count": 3
+            }
+          ]
+        },
+        {
+          "name": "余波",
+          "spawnInterval": 0.36,
+          "clearGold": 8,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 14
+            },
+            {
+              "id": "spear",
+              "count": 4
+            }
+          ]
+        }
+      ],
+      "handKeepLimit": 2
+    },
+    {
+      "id": "prologue-2",
+      "title": "叛乱军的旗",
+      "brief": "虚无叛乱军举旗来犯。此战只与他们交锋。",
+      "startGold": 24,
+      "expandEvery": 2,
+      "startingHand": 6,
+      "drawPerWave": 2,
+      "rules": [
+        {
+          "type": "onlyFaction",
+          "value": "void"
+        }
+      ],
+      "pool": [
+        "princess",
+        "ash_squire",
+        "bone_lancer",
+        "wraith_beacon"
+      ],
+      "deck": [
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "bone_lancer",
+        "bone_lancer",
+        "bone_lancer",
+        "wraith_beacon",
+        "wraith_beacon",
+        "wraith_beacon"
+      ],
+      "intro": "叛军的旗，也配叫虚无？",
+      "outro": "旗倒了，路还长。",
+      "waves": [
+        {
+          "name": "前哨",
+          "spawnInterval": 0.46,
+          "clearGold": 5,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 9
+            }
+          ]
+        },
+        {
+          "name": "接敌",
+          "spawnInterval": 0.44,
+          "clearGold": 5,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 11
+            },
+            {
+              "id": "spear",
+              "count": 1
+            }
+          ]
+        },
+        {
+          "name": "枪骑",
+          "spawnInterval": 0.42,
+          "clearGold": 6,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 12
+            },
+            {
+              "id": "spear",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "合流",
+          "spawnInterval": 0.4,
+          "clearGold": 6,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.4,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 14
+                },
+                {
+                  "id": "spear",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "突击",
+          "spawnInterval": 0.38,
+          "clearGold": 7,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.38,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 16
+                },
+                {
+                  "id": "spear",
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "围攻",
+          "spawnInterval": 0.36,
+          "clearGold": 8,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.36,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 18
+                },
+                {
+                  "id": "spear",
+                  "count": 5
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "旗倒",
+          "spawnInterval": 0.34,
+          "clearGold": 9,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.34,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 20
+                },
+                {
+                  "id": "spear",
+                  "count": 6
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "handKeepLimit": 2
+    },
+    {
+      "id": "prologue-3",
+      "title": "王座的裂痕",
+      "brief": "虚无之王的气息压了过来。此战没有塔，每一张牌都要算清。",
+      "startGold": 12,
+      "expandEvery": 2,
+      "startingHand": 7,
+      "drawPerWave": 2,
+      "rules": [
+        {
+          "type": "startGold",
+          "value": "12"
+        },
+        {
+          "type": "banCardType",
+          "value": "Tower"
+        }
+      ],
+      "pool": [
+        "princess",
+        "ash_squire",
+        "bone_lancer",
+        "wraith_beacon",
+        "void_banner"
+      ],
+      "deck": [
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "ash_squire",
+        "bone_lancer",
+        "bone_lancer",
+        "bone_lancer",
+        "bone_lancer",
+        "bone_lancer",
+        "void_banner",
+        "void_banner"
+      ],
+      "intro": "王座在裂，但它还没碎。",
+      "outro": "封地夺回了一半。贤者，下一座王座在等我们。",
+      "waves": [
+        {
+          "name": "潮头",
+          "spawnInterval": 0.44,
+          "clearGold": 5,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 11
+            }
+          ]
+        },
+        {
+          "name": "枪阵",
+          "spawnInterval": 0.42,
+          "clearGold": 5,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 13
+            },
+            {
+              "id": "spear",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "name": "合击",
+          "spawnInterval": 0.42,
+          "clearGold": 6,
+          "roster": [
+            {
+              "id": "spear",
+              "count": 7
+            }
+          ]
+        },
+        {
+          "name": "涌潮",
+          "spawnInterval": 0.38,
+          "clearGold": 6,
+          "roster": [
+            {
+              "id": "soul",
+              "count": 16
+            },
+            {
+              "id": "spear",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "name": "巨影",
+          "spawnInterval": 0.38,
+          "clearGold": 7,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.38,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 14
+                },
+                {
+                  "id": "colossus",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "夹击",
+          "spawnInterval": 0.36,
+          "clearGold": 8,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.36,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 20
+                },
+                {
+                  "id": "spear",
+                  "count": 6
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "重压",
+          "spawnInterval": 0.34,
+          "clearGold": 9,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.34,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 22
+                },
+                {
+                  "id": "spear",
+                  "count": 7
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "裂痕",
+          "spawnInterval": 0.32,
+          "clearGold": 10,
+          "pulses": [
+            {
+              "delay": 0,
+              "interval": 0.32,
+              "roster": [
+                {
+                  "id": "soul",
+                  "count": 24
+                },
+                {
+                  "id": "spear",
+                  "count": 9
+                },
+                {
+                  "id": "colossus",
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "delay": 1.65,
+              "interval": 0.25,
+              "roster": [
+                {
+                  "id": "spear",
+                  "count": 2
+                },
+                {
+                  "id": "deadeye",
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "handKeepLimit": 2
+    }
+  ]
+}

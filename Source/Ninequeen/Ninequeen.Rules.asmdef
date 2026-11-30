@@ -1,0 +1,5 @@
+{
+  "name": "Ninequeen.Rules",
+  "rootNamespace": "Ninequeen.Battle",
+  "noEngineReferences": true
+}
