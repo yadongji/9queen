@@ -20,7 +20,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
-$unityData = 'E:\Unity\6000.3.29f1\Editor\Data'
+. (Join-Path $PSScriptRoot 'UnityPath.ps1')
+$unity = Resolve-UnityEditor -ProjectRoot $project
+$unityData = Get-UnityDataPath -UnityExe $unity
 $csc = Join-Path $unityData 'MonoBleedingEdge\lib\mono\4.5\csc.exe'
 if (!(Test-Path $csc)) { throw "找不到 Unity Roslyn 编译器：$csc" }
 
@@ -88,3 +90,4 @@ if ($exit -eq 0) {
     Write-Host ("编译失败，退出码 {0}" -f $exit) -ForegroundColor Red
 }
 exit $exit
+

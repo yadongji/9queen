@@ -26,7 +26,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
-$unity = 'E:\Unity\6000.3.29f1\Editor\Unity.exe'
+. (Join-Path $PSScriptRoot 'UnityPath.ps1')
+$unity = Resolve-UnityEditor -ProjectRoot $project
 $configPath = Join-Path $project 'ProjectSettings/build-config.yaml'
 
 if (!(Test-Path $unity)) { throw "找不到 Unity 编辑器：$unity" }
@@ -89,3 +90,4 @@ if (Test-Path (Join-Path $outDir 'build-info.txt')) {
 
 Write-Host "`n构建完成。" -ForegroundColor Green
 Write-Host $outDir
+
