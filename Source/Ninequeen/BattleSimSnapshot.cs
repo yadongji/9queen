@@ -13,8 +13,22 @@ namespace Ninequeen.Battle
             {
                 unlockMask = Grid.UnlockMask, pendingExpansion = Phase == BattlePhase.Expand,
                 stageId = stage.id, waveIndex = WaveIndex, rerollCount = rerollCount,
+                hasAdventurePhase = stage.initialSetup != null, adventurePhase = stage.initialSetup != null ? Phase : BattlePhase.Build,
                 nodeIndex = nodeIndex, gold = Gold, rngState = rng.State, seed = rng.Seed,
-                rngSteps = rng.Steps, totalGoldEarned = TotalGoldEarned, tomesPlayed = TomesPlayed
+                rngSteps = rng.Steps, totalGoldEarned = TotalGoldEarned, tomesPlayed = TomesPlayed,
+                totalSpellsCast = TotalSpellsCast, spellsCastThisYear = SpellsCastThisYear,
+                totalLibraryProcs = TotalLibraryProcs, lastLibraryProcs = LastLibraryProcs,
+                temporarySpellsGeneratedThisYear = TemporarySpellsGeneratedThisYear,
+                totalTemporarySpellsGenerated = TotalTemporarySpellsGenerated,
+                deconstructionAutoStartDeferred = DeconstructionAutoStartDeferred,
+                hasTowerPreparation = towerPreparationWaveIndex >= 0, towerPreparationWaveIndex = towerPreparationWaveIndex,
+                hasLibrarySettlement = librarySettledWaveIndex >= 0, librarySettledWaveIndex = librarySettledWaveIndex,
+                totalGoldSpent = TotalGoldSpent, hasUpkeepSettlement = upkeepSettledWaveIndex >= 0,
+                upkeepSettledWaveIndex = upkeepSettledWaveIndex, lastUpkeepPaid = LastUpkeepPaid,
+                lastUpkeepSkipped = LastUpkeepSkipped, totalUpkeepSkipped = TotalUpkeepSkipped,
+                lastAnnualIncome = LastAnnualIncome, yearsStarted = YearsStarted,
+                goldenPrincessUnlockedTotal = GoldenPrincessUnlockedTotal,
+                firstGoldenPrincessYear = FirstGoldenPrincessYear, secondGoldenPrincessYear = SecondGoldenPrincessYear
             };
             if (Grid.HasPrincess)
             {
@@ -26,13 +40,15 @@ namespace Ninequeen.Battle
             foreach (CardSpec card in hand) snap.hand.Add(card.id);
             foreach (CardSpec card in drawPile) snap.drawPile.Add(card.id);
             foreach (CardSpec card in discardPile) snap.discardPile.Add(card.id);
+            foreach (CardSpec card in rewardChoices) snap.rewardChoices.Add(card.id);
             var ids = new HashSet<string>(snap.hand, StringComparer.Ordinal);
             ids.UnionWith(snap.drawPile);
             ids.UnionWith(snap.discardPile);
+            ids.UnionWith(snap.rewardChoices);
 
             foreach (GridCell cell in Grid.AllCells())
             {
-                if (!cell.Occupied && cell.Enchantment == null && cell.enchantStacks.Count == 0) continue;
+                if (!cell.Occupied && cell.Enchantment == null && cell.enchantStacks.Count == 0 && cell.inscribedSpells.Count == 0) continue;
                 var saved = new CellSnapshot
                 {
                     x = cell.Pos.X, y = cell.Pos.Y, cardId = cell.Card?.id ?? "",
@@ -40,13 +56,15 @@ namespace Ninequeen.Battle
                     enchantStacks = new Dictionary<string, int>(cell.enchantStacks),
                     health = cell.Health, maxHealth = cell.MaxHealth, actualUnitCount = cell.actualUnitCount, level = cell.level,
                     permanentAttack = cell.permanentAttack, permanentAttackFraction = cell.permanentAttackFraction,
+                    permanentHealthFraction = cell.permanentHealthFraction,
                     permanentStatFraction = cell.permanentStatFraction, permanentAttackSpeed = cell.permanentAttackSpeed,
-                    permanentMoveSpeed = cell.permanentMoveSpeed
+                    permanentMoveSpeed = cell.permanentMoveSpeed, inscribedSpells = new List<string>(cell.inscribedSpells)
                 };
                 snap.cells.Add(saved);
                 ids.Add(saved.cardId);
                 ids.Add(saved.enchantmentId);
                 ids.UnionWith(saved.enchantStacks.Keys);
+                ids.UnionWith(saved.inscribedSpells);
             }
 
             foreach (string id in ids)
@@ -60,6 +78,23 @@ namespace Ninequeen.Battle
         public ActionResult RestoreFromSnapshot(RunSnapshot snap, StageSpec nextNodeConfig)
         {
             if (snap == null || nextNodeConfig == null || snap.cells == null)
+                return ActionResult.InvalidTarget;
+            if (!ValidAdventureSnapshot(snap, nextNodeConfig)) return ActionResult.InvalidTarget;
+            if (snap.totalGoldSpent < 0 || snap.lastUpkeepPaid < 0 || snap.lastUpkeepSkipped < 0 ||
+                snap.totalUpkeepSkipped < 0 || snap.lastAnnualIncome < 0 || snap.yearsStarted < 0 ||
+                snap.goldenPrincessUnlockedTotal < 0 || snap.firstGoldenPrincessYear < 0 || snap.secondGoldenPrincessYear < 0)
+                return ActionResult.InvalidTarget;
+            if (snap.totalSpellsCast < 0 || snap.spellsCastThisYear < 0 || snap.totalLibraryProcs < 0 || snap.lastLibraryProcs < 0 ||
+                snap.temporarySpellsGeneratedThisYear < 0 || snap.totalTemporarySpellsGenerated < 0)
+                return ActionResult.InvalidTarget;
+            if (snap.spellsCastThisYear > Math.Max(snap.totalSpellsCast, snap.tomesPlayed) ||
+                snap.lastLibraryProcs > snap.totalLibraryProcs || snap.temporarySpellsGeneratedThisYear > snap.totalTemporarySpellsGenerated)
+                return ActionResult.InvalidTarget;
+
+            bool sameStage = string.Equals(snap.stageId, nextNodeConfig.id, StringComparison.Ordinal);
+            bool resumeWave = sameStage && snap.waveIndex > 0 && snap.waveIndex < nextNodeConfig.waves.Count;
+            int pendingRewardCount = snap.rewardChoices?.Count ?? 0;
+            if (pendingRewardCount > MaxRewardChoices || (pendingRewardCount > 0 && (!resumeWave || snap.pendingExpansion)))
                 return ActionResult.InvalidTarget;
 
             var grid = new BattleGrid();
@@ -98,7 +133,9 @@ namespace Ninequeen.Battle
             var positions = new HashSet<GridPos>();
             foreach (CellSnapshot saved in snap.cells)
             {
-                if (saved == null) return ActionResult.InvalidTarget;
+                if (saved == null || float.IsNaN(saved.permanentHealthFraction) ||
+                    float.IsInfinity(saved.permanentHealthFraction) || saved.permanentHealthFraction < 0f)
+                    return ActionResult.InvalidTarget;
                 var pos = new GridPos(saved.x + xOffset, saved.y + yOffset);
                 if (!grid.IsUnlocked(pos) || !positions.Add(pos)) return ActionResult.InvalidTarget;
                 GridCell cell = grid.At(pos);
@@ -117,6 +154,7 @@ namespace Ninequeen.Battle
                         cell.actualUnitCount = saved.actualUnitCount;
                     cell.permanentAttack = saved.permanentAttack;
                     cell.permanentAttackFraction = saved.permanentAttackFraction;
+                    cell.permanentHealthFraction = saved.permanentHealthFraction;
                     cell.permanentStatFraction = saved.permanentStatFraction;
                     cell.permanentAttackSpeed = saved.permanentAttackSpeed;
                     cell.permanentMoveSpeed = saved.permanentMoveSpeed;
@@ -130,33 +168,60 @@ namespace Ninequeen.Battle
                 foreach (var entry in stacks)
                 {
                     CardSpec enchant = Find(entry.Key);
-                    if (enchant?.type != CardType.Enchantment || entry.Value <= 0)
+                    if (!IsPersistentEnchantment(enchant) || entry.Value <= 0)
                         return ActionResult.InvalidTarget;
                     cell.enchantStacks.Add(entry.Key, entry.Value);
                     cell.Enchantment = enchant;
+                }
+                if (saved.inscribedSpells != null && saved.inscribedSpells.Count > 0)
+                {
+                    if (!IsTowerPrincipal(cell.Card) && !(cell.Card?.id == "djinn_attendant" &&
+                        cell.Card.faction == "tower" && cell.Card.type == CardType.Troop)) return ActionResult.InvalidTarget;
+                    foreach (string id in saved.inscribedSpells)
+                    {
+                        if (!IsTowerTemporarySpell(Find(id))) return ActionResult.InvalidTarget;
+                        cell.inscribedSpells.Add(id);
+                    }
                 }
             }
 
             var restoredHand = new List<CardSpec>();
             var restoredDraw = new List<CardSpec>();
             var restoredDiscard = new List<CardSpec>();
-            bool RestorePile(List<string> ids, List<CardSpec> cards, bool allowPrincess)
+            bool RestorePile(List<string> ids, List<CardSpec> cards, bool allowPrincess, bool allowTemporary = false)
             {
                 if (ids == null) return false;
                 foreach (string id in ids)
                 {
                     CardSpec card = Find(id);
                     if (card == null) return false;
-                    if (card.type == CardType.Princess && !allowPrincess) continue;
+                    if (card.isTemporarySpell && (!allowTemporary || !IsTowerTemporarySpell(card))) return false;
+                    if (card.type == CardType.Princess && !allowPrincess &&
+                        !(card.allowPrincessStacking && grid.HasPrincess &&
+                          grid.At(grid.PrincessPos).Card.id == card.id)) continue;
                     cards.Add(card);
                 }
                 return true;
             }
 
-            if (!RestorePile(snap.hand, restoredHand, !grid.HasPrincess) ||
+            if (!RestorePile(snap.hand, restoredHand, !grid.HasPrincess, allowTemporary: true) ||
                 !RestorePile(snap.drawPile, restoredDraw, false) ||
                 !RestorePile(snap.discardPile ?? new List<string>(), restoredDiscard, false))
                 return ActionResult.InvalidTarget;
+
+            var restoredRewards = new List<CardSpec>(pendingRewardCount);
+            if (pendingRewardCount > 0)
+            {
+                if (!grid.HasPrincess) return ActionResult.InvalidTarget;
+                var rewardIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (string id in snap.rewardChoices)
+                {
+                    CardSpec card = Find(id);
+                    if (!IsRewardCard(nextNodeConfig, card, grid) || !rewardIds.Add(id))
+                        return ActionResult.InvalidTarget;
+                    restoredRewards.Add(card);
+                }
+            }
 
             if (grid.HasPrincess)
             {
@@ -169,6 +234,12 @@ namespace Ninequeen.Battle
                 if (princess != null) restoredHand.Insert(0, princess);
             }
 
+            if (snap.deconstructionAutoStartDeferred && (!sameStage || !grid.HasPrincess ||
+                !IsTowerPrincipal(grid.At(grid.PrincessPos).Card) ||
+                !restoredHand.Exists(card => card.isTemporarySpell) ||
+                (snap.hasAdventurePhase && snap.adventurePhase != BattlePhase.Build)))
+                return ActionResult.InvalidTarget;
+
             stage = nextNodeConfig;
             RegisterDefaultEnemies();
             Grid = grid;
@@ -177,14 +248,32 @@ namespace Ninequeen.Battle
             pending.Clear();
             pendingWaveModifiers.Clear();
             activeWaveModifiers.Clear();
-            pendingIndex = spawnSeq = waveTotal = waveKills = rerollCount = 0;
+            pendingIndex = spawnSeq = waveTotal = waveKills = 0;
+            rerollCount = sameStage ? Math.Max(0, snap.rerollCount) : 0;
             spawnTimer = accumulator = elapsed = 0f;
             bossDefeated = false;
-            WaveIndex = string.Equals(snap.stageId, stage.id, StringComparison.Ordinal) &&
-                snap.waveIndex > 0 && snap.waveIndex < stage.waves.Count ? snap.waveIndex : 0;
+            WaveIndex = snap.hasAdventurePhase ? snap.waveIndex : resumeWave ? snap.waveIndex : 0;
             Gold = snap.gold;
             TotalGoldEarned = snap.totalGoldEarned;
-            TomesPlayed = snap.tomesPlayed;
+            TotalGoldSpent = snap.totalGoldSpent;
+            upkeepSettledWaveIndex = sameStage && snap.hasUpkeepSettlement ? snap.upkeepSettledWaveIndex : -1;
+            LastUpkeepPaid = snap.lastUpkeepPaid;
+            LastUpkeepSkipped = snap.lastUpkeepSkipped;
+            TotalUpkeepSkipped = snap.totalUpkeepSkipped;
+            LastAnnualIncome = snap.lastAnnualIncome;
+            YearsStarted = snap.yearsStarted;
+            GoldenPrincessUnlockedTotal = snap.goldenPrincessUnlockedTotal;
+            FirstGoldenPrincessYear = snap.firstGoldenPrincessYear;
+            SecondGoldenPrincessYear = snap.secondGoldenPrincessYear;
+            TomesPlayed = Math.Max(snap.totalSpellsCast, snap.tomesPlayed);
+            SpellsCastThisYear = sameStage ? snap.spellsCastThisYear : 0;
+            TotalLibraryProcs = snap.totalLibraryProcs;
+            LastLibraryProcs = snap.lastLibraryProcs;
+            TemporarySpellsGeneratedThisYear = snap.temporarySpellsGeneratedThisYear;
+            TotalTemporarySpellsGenerated = snap.totalTemporarySpellsGenerated;
+            DeconstructionAutoStartDeferred = snap.deconstructionAutoStartDeferred;
+            towerPreparationWaveIndex = sameStage && snap.hasTowerPreparation ? snap.towerPreparationWaveIndex : -1;
+            librarySettledWaveIndex = sameStage && snap.hasLibrarySettlement ? snap.librarySettledWaveIndex : -1;
             nodeIndex = snap.nodeIndex;
             rng.Reset(snap.seed == 0u ? stage.seed : snap.seed, snap.rngState, snap.rngSteps);
             carriedCards.Clear();
@@ -196,10 +285,26 @@ namespace Ninequeen.Battle
             drawPile.AddRange(restoredDraw);
             discardPile.Clear();
             discardPile.AddRange(restoredDiscard);
+            rewardChoices.Clear();
+            rewardChoices.AddRange(restoredRewards);
             RecomputeAuras();
-            bool resumeExpansion = WaveIndex > 0 && snap.pendingExpansion && Grid.HasLockedCells;
-            Phase = resumeExpansion ? BattlePhase.Expand : BattlePhase.Build;
-            Status = resumeExpansion ? "扩张回合：点击一块相邻的锁定地块。" : "已恢复上一节点的战场。";
+            if (snap.hasAdventurePhase && (snap.adventurePhase == BattlePhase.Victory || snap.adventurePhase == BattlePhase.Defeat))
+            {
+                Phase = snap.adventurePhase;
+                Status = Phase == BattlePhase.Victory ? "十八年冒险已通关。" : "冒险已结束：公主被击败。";
+            }
+            else if (rewardChoices.Count > 0)
+            {
+                Phase = BattlePhase.Reward;
+                Status = RewardPrompt;
+            }
+            else
+            {
+                bool resumeExpansion = resumeWave && snap.pendingExpansion && Grid.HasLockedCells;
+                Phase = resumeExpansion ? BattlePhase.Expand : BattlePhase.Build;
+                Status = resumeExpansion ? "扩张回合：点击一块相邻的锁定地块。" : "已恢复上一节点的战场。";
+            }
+            BeginTowerPreparation();
             SnapshotRestored?.Invoke();
             return ActionResult.Ok;
         }

@@ -34,9 +34,11 @@ namespace Ninequeen.Battle
         public int level;
         public int permanentAttack;
         public float permanentAttackFraction;
+        public float permanentHealthFraction;
         public float permanentStatFraction;
         public float permanentAttackSpeed;
         public float permanentMoveSpeed;
+        public List<string> inscribedSpells = new List<string>();
     }
 
     /// <summary>跨节点持久化的全部状态。深拷贝纯数据，支持 JSON。</summary>
@@ -59,6 +61,8 @@ namespace Ninequeen.Battle
         public int gold;
         public string stageId = "";
         public int waveIndex;
+        public bool hasAdventurePhase;
+        public BattlePhase adventurePhase;
         public int rerollCount;
         public int nodeIndex;
 
@@ -66,12 +70,35 @@ namespace Ninequeen.Battle
         public uint seed;
         public ulong rngSteps;
         public int totalGoldEarned;
+        public int totalGoldSpent;
+        public bool hasUpkeepSettlement;
+        public int upkeepSettledWaveIndex;
+        public int lastUpkeepPaid;
+        public int lastUpkeepSkipped;
+        public int totalUpkeepSkipped;
+        public int lastAnnualIncome;
+        public int yearsStarted;
+        public int goldenPrincessUnlockedTotal;
+        public int firstGoldenPrincessYear;
+        public int secondGoldenPrincessYear;
         public int tomesPlayed;
+        public int totalSpellsCast;
+        public int spellsCastThisYear;
+        public int totalLibraryProcs;
+        public int lastLibraryProcs;
+        public int temporarySpellsGeneratedThisYear;
+        public int totalTemporarySpellsGenerated;
+        public bool deconstructionAutoStartDeferred;
+        public bool hasTowerPreparation;
+        public int towerPreparationWaveIndex;
+        public bool hasLibrarySettlement;
+        public int librarySettledWaveIndex;
 
         public List<CellSnapshot> cells = new List<CellSnapshot>();
         public List<string> hand = new List<string>();
         public List<string> drawPile = new List<string>();
         public List<string> discardPile = new List<string>();
+        public List<string> rewardChoices = new List<string>();
         public List<CardSpec> cardCatalog = new List<CardSpec>();
     }
 }

@@ -112,7 +112,8 @@ namespace Ninequeen.Tools
             {
                 BattleEvent x = a.Events[eventCursor];
                 BattleEvent y = b.Events[eventCursor];
-                if (x.Kind != y.Kind || x.SourceId != y.SourceId || x.TargetId != y.TargetId || x.Amount != y.Amount ||
+                if (x.Kind != y.Kind || x.CardId != y.CardId || x.IsEnemy != y.IsEnemy || x.IsPrincess != y.IsPrincess ||
+                    !Equal(x.Facing, y.Facing) || x.SourceId != y.SourceId || x.TargetId != y.TargetId || x.Amount != y.Amount ||
                     !Equal(x.X, y.X) || !Equal(x.Y, y.Y) || !Equal(x.SourceX, y.SourceX) || !Equal(x.SourceY, y.SourceY) ||
                     !Equal(x.RadiusX, y.RadiusX) || !Equal(x.RadiusY, y.RadiusY))
                     throw new InvalidOperationException("Battle events diverged at tick " + a.TickCount);
@@ -124,27 +125,7 @@ namespace Ninequeen.Tools
 
         private static Battle2D CreateBattle(int count)
         {
-            var config = new Battlefield2DConfig { maxActiveFriendlyUnits = Math.Max(768, count) };
-            var grid = new BattleGrid();
-            var leader = new CardSpec
-            {
-                id = "benchmark_princess", type = CardType.Princess, health = 120,
-                damage = 12, range = 1.3f, interval = 0.7f
-            };
-            grid.Place(new GridPos(2, 2), leader);
-            int squad = 0;
-            foreach (GridCell cell in grid.AllCells())
-            {
-                if (cell.Occupied || !grid.IsUnlocked(cell.Pos)) continue;
-                int members = count / 8 + (squad++ < count % 8 ? 1 : 0);
-                grid.Place(cell.Pos, new CardSpec
-                {
-                    id = "benchmark_guard", type = CardType.Troop, health = 28, damage = 8, range = 1.05f,
-                    interval = 0.62f, baseUnitCount = members, initialDeployCount = members,
-                    formationShape = FormationShape.Phalanx, unitSpacing = 0.13f, formationBand = "Front"
-                });
-            }
-
+            var config = new Battlefield2DConfig();
             var enemy = new EnemySpec
             {
                 id = "benchmark_enemy", health = 22, damage = 6, range = 0.95f, speed = 1.8f, interval = 0.58f
@@ -153,7 +134,23 @@ namespace Ninequeen.Tools
             {
                 pulses = new[] { new WavePulse { roster = new[] { new WaveEntry { id = enemy.id, count = count } } } }
             };
-            return BattleCompiler.FromBoard(grid, new StageSpec(), config, wave, new List<EnemySpec> { enemy });
+            var battle = new Battle2D(config, wave, new List<EnemySpec> { enemy });
+            battle.AddPrincess(config.princessStartX, 120);
+            // This measures the global limit. A normal board has at most 24 troop cells.
+            var grid = new BattleGrid();
+            for (int i = 0; i < count; i++)
+            {
+                int rank = (i / 5) % 20;
+                int lane = i / 100;
+                battle.AddUnit(new Unit2D
+                {
+                    CardId = "benchmark_guard", Side = BattleSide.Player,
+                    X = config.frontX - rank * 0.14f, Y = BattleCompiler.RowY(grid, lane, config) + (i % 5 - 2) * 0.16f,
+                    Hp = 28, MaxHp = 28, Damage = 8, Range = 1.05f, Interval = 0.62f, Speed = config.troopSpeed
+                });
+            }
+            battle.PrepareWaveCapacity();
+            return battle;
         }
     }
 }

@@ -29,6 +29,8 @@ namespace Ninequeen.Battle
         public int Shield;
         public float ShieldRemaining;
         public int WaveBonusDamage;
+        // Preserve fractional tier-scaled rally strength until final hit rounding.
+        public float WaveBonusDamageFraction;
         public float AttackRate;
         public int ChainTargets;
         public int ChainDamage;
@@ -44,6 +46,12 @@ namespace Ninequeen.Battle
         public bool IsRanged;
         public bool IsBoss;
         public bool IsApproaching;
+        public bool IsEntering;
+        public bool HasFormation;
+        public bool IsSweeping;
+        public float FormationY;
+        public float FormationRowY;
+        public float FormationRankOffset;
         public int TargetId;
         public string State;
         public bool IsPrincess;
@@ -54,6 +62,34 @@ namespace Ninequeen.Battle
         public float SpawnTimer;
         public int SpawnQueueIndex;
         public int CardIndex;
+        public int Level;
+        public bool IsGoldenPrincess;
+        public float VisualScale;
+        public int AttackSequence;
+        public float StunRemaining;
+        public float CleaveRadius;
+        public int CleaveMaxTargets;
+        public float CleaveDamageMultiplier;
+        public float InnateKillGoldChance;
+        public int InnateKillGoldCap;
+        public float MarkVulnerability;
+        public int MarkDeathDamage;
+        public int MarkSourceId;
+        public float Vulnerability;
+        public int MarkedDeathDamage;
+        public bool IgnoresArmor;
+        public int PersistentShield;
+        public float SlowFraction;
+        public float SlowRemaining;
+        public float TemporaryAttackFraction;
+        public float TemporaryAttackRemaining;
+        public float TemporarySpeedFraction;
+        public float TemporarySpeedRemaining;
+        public float ManaFraction;
+        public float ManaStackPower;
+        public float ManaExpiry0, ManaExpiry1, ManaExpiry2, ManaExpiry3, ManaExpiry4, ManaExpiry5;
+        public float SupportTimer;
+        public int ChainLightningStacks;
 
         public bool Alive => Hp > 0;
 
@@ -66,6 +102,8 @@ namespace Ninequeen.Battle
             EngageY = 0.8f,
             AttackRate = 1f,
             State = "Idle",
+            Level = 1,
+            VisualScale = 1f,
             SpawnCardId = "",
             SpawnQueueIndex = -1
         };
@@ -145,6 +183,17 @@ namespace Ninequeen.Battle
         public int TargetId { get => Data.TargetId; set { Data.TargetId = value; pool?.MarkEdited(); } }
         public string State { get => Data.State; set { Data.State = value; pool?.MarkEdited(); } }
         public bool IsPrincess { get => Data.IsPrincess; set { Data.IsPrincess = value; pool?.MarkEdited(); } }
+        public bool IsGoldenPrincess { get => Data.IsGoldenPrincess; set { Data.IsGoldenPrincess = value; pool?.MarkEdited(); } }
+        public float VisualScale { get => Data.VisualScale > 0f ? Data.VisualScale : 1f; set { Data.VisualScale = value; pool?.MarkEdited(); } }
+        public float SlowFraction => Data.SlowFraction;
+        public float SlowRemaining => Data.SlowRemaining;
+        public float TemporaryAttackFraction => Data.TemporaryAttackFraction;
+        public float TemporarySpeedFraction => Data.TemporarySpeedFraction;
+        public float ManaFraction => Data.ManaFraction;
+        public int ChainLightningStacks => Data.ChainLightningStacks;
+        public float StunRemaining { get => Data.StunRemaining; set { Data.StunRemaining = value; pool?.MarkEdited(); } }
+        public float Vulnerability => Data.Vulnerability;
+        public int Level { get => Data.Level; set { Data.Level = value; pool?.MarkEdited(); } }
         public bool IsTower { get => Data.IsTower; set { Data.IsTower = value; pool?.MarkEdited(); } }
         public bool IsSpawner { get => Data.IsSpawner; set { Data.IsSpawner = value; pool?.MarkEdited(); } }
         public string SpawnCardId { get => Data.SpawnCardId; set { Data.SpawnCardId = value; pool?.MarkEdited(); } }
@@ -244,7 +293,11 @@ namespace Ninequeen.Battle
                 int id = activeIds[index];
                 if (this[id].Alive) activeIds[alive++] = id;
             }
-            if (alive < activeIds.Count) activeIds.RemoveRange(alive, activeIds.Count - alive);
+            if (alive < activeIds.Count)
+            {
+                activeIds.RemoveRange(alive, activeIds.Count - alive);
+                MarkEdited();
+            }
         }
 
         public IEnumerator<Unit2D> GetEnumerator()

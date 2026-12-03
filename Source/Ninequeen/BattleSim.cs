@@ -123,6 +123,7 @@ namespace Ninequeen.Battle
         {
             this.stage = stage ?? throw new ArgumentNullException(nameof(stage));
             rng = new Rng(stage.seed);
+            RewardChoices = rewardChoices.AsReadOnly();
 
             Grid = new BattleGrid();
             Units = new List<FriendlyUnit>();
@@ -140,8 +141,14 @@ namespace Ninequeen.Battle
                     Gold = value;
             }
 
-            BuildDrawPile();
-            Draw(stage.startingHand);
+            if (stage.initialSetup == null)
+            {
+                BuildDrawPile();
+                Draw(stage.startingHand);
+            }
+            else
+                InitializePreparedOpening(stage.initialSetup);
+            BeginTowerPreparation();
         }
 
         private void RegisterDefaultEnemies()
@@ -180,20 +187,16 @@ namespace Ninequeen.Battle
             }
 
             CardSpec card = hand[handIndex];
-            if (card.type == CardType.Princess && Grid.HasPrincess)
+            if (card.type == CardType.Princess && Grid.HasPrincess && !Grid.CanStack(pos, card))
             {
                 reason = "公主已经就位。";
                 return false;
             }
 
-            if (stage.HasRule(RuleType.BanCardType))
+            if (!IsCardTypeAllowed(stage, card.type))
             {
-                CardType banned;
-                if (Enum.TryParse(stage.RuleText(RuleType.BanCardType), out banned) && banned == card.type)
-                {
-                    reason = "本关禁用这类卡：" + card.type + "。";
-                    return false;
-                }
+                reason = "本关禁用这类卡：" + card.type + "。";
+                return false;
             }
 
             return Grid.CanPlace(pos, card, out reason);
@@ -224,16 +227,17 @@ namespace Ninequeen.Battle
             {
                 hand.RemoveAt(handIndex);
                 discardPile.Add(card);
-                Grid.At(pos).AddEnchantment(card);
+                AddPermanentEnchantment(Grid.At(pos), card);
                 RecomputeAuras();
                 Status = "已附魔：" + card.name + "。";
                 TryAutoStartCombat();
                 return true;
             }
 
+            bool stacking = Grid.CanStack(pos, card);
             hand.RemoveAt(handIndex);
-            if (card.type != CardType.Princess) discardPile.Add(card);
-            if (Grid.CanStack(pos, card))
+            if (card.type != CardType.Princess || stacking) discardPile.Add(card);
+            if (stacking)
             {
                 GridCell cell = Grid.At(pos);
                 StackCard(cell);
@@ -276,7 +280,7 @@ namespace Ninequeen.Battle
                 for (int i = 0; i < stage.deck.Count; i++)
                 {
                     CardSpec card = stage.FindCard(stage.deck[i]);
-                    if (card != null && card.type != CardType.Princess)
+                    if (card != null && !card.isTemporarySpell && card.type != CardType.Princess)
                         drawPile.Add(card);
                 }
             }
@@ -284,7 +288,7 @@ namespace Ninequeen.Battle
             {
                 for (int i = 0; i < stage.pool.Count; i++)
                 {
-                    if (stage.pool[i].type != CardType.Princess)
+                    if (stage.pool[i].type != CardType.Princess && !stage.pool[i].isTemporarySpell)
                         drawPile.Add(stage.pool[i]);
                 }
             }
@@ -304,6 +308,7 @@ namespace Ninequeen.Battle
 
         public void Draw(int count)
         {
+            if (Phase == BattlePhase.Reward) return;
             for (int i = 0; i < count; i++)
             {
                 ReshuffleDiscardIfNeeded();
@@ -324,7 +329,9 @@ namespace Ninequeen.Battle
                 return ActionResult.InvalidTarget;
 
             CardSpec card = hand[handIndex];
-            if (card.type == CardType.Princess)
+            if (card.isTemporarySpell) return ActionResult.InvalidTarget;
+            if (card.type == CardType.Princess && (!card.allowPrincessStacking || !Grid.HasPrincess ||
+                Grid.At(Grid.PrincessPos).Card.id != card.id))
                 return ActionResult.InvalidTarget;
 
             hand.RemoveAt(handIndex);
@@ -342,7 +349,12 @@ namespace Ninequeen.Battle
                 return false;
             if (!Grid.HasPrincess)
                 return false;
-            if (hand.Count > stage.handKeepLimit)
+            if (DeconstructionAutoStartDeferred)
+            {
+                foreach (CardSpec card in hand) if (card.isTemporarySpell) return false;
+                DeconstructionAutoStartDeferred = false;
+            }
+            if (NonTemporaryHandCount > stage.handKeepLimit)
                 return false;
             if (WaveIndex >= stage.waves.Count)
                 return false;
@@ -375,38 +387,40 @@ namespace Ninequeen.Battle
                 return;
 
             WaveSpec wave = stage.waves[WaveIndex];
-            int cleared = WaveIndex + 1;
             ApplyWaveIncome(wave.clearGold);
             activeWaveModifiers.Clear();
             WaveIndex++;
-            Draw(stage.drawPerWave);
 
             if (defeatedBoss || WaveIndex >= stage.waves.Count)
             {
+                Draw(stage.drawPerWave);
                 Phase = BattlePhase.Victory;
                 Status = defeatedBoss ? "敌方女王被击败，关卡完成。" : "全部波次已清，关卡完成。";
                 return;
             }
 
+            if (!OfferRewards()) PrepareNextWave(stage.drawPerWave);
+        }
+
+        private void PrepareNextWave(int drawCount)
+        {
             bool expandNow = stage.expandEvery > 0 &&
-                             cleared % stage.expandEvery == 0 &&
+                             WaveIndex % stage.expandEvery == 0 &&
                              CanExpand;
 
-            if (expandNow)
-            {
-                Phase = BattlePhase.Expand;
-                Status = "扩张回合：点击一块相邻的锁定地块。";
-            }
-            else
-            {
-                Phase = BattlePhase.Build;
-                Status = "第 " + cleared + " 波已清，获得 " + wave.clearGold + " 金币。";
-            }
+            Phase = expandNow ? BattlePhase.Expand : BattlePhase.Build;
+            Draw(drawCount);
+            BeginTowerPreparation();
+
+            Status = expandNow ? "扩张回合：点击一块相邻的锁定地块。" :
+                "第 " + WaveIndex + " 波已清，获得 " +
+                SaturatingAdd(stage.waves[WaveIndex - 1].clearGold, LastAnnualIncome) + " 金币。";
         }
 
         /// <summary>由 2D 战斗层回调：公主阵亡。</summary>
         public void NotifyDefeatExternally()
         {
+            if (Phase != BattlePhase.Battle) return;
             activeWaveModifiers.Clear();
             Phase = BattlePhase.Defeat;
             Status = "公主被击败。";
@@ -463,7 +477,7 @@ namespace Ninequeen.Battle
 
             foreach (FriendlyUnit unit in Units)
             {
-                unit.BonusDamage += unit.Cell.permanentAttack + unit.Card.extraDamagePerUpgrade * unit.Card.UpgradeCount(unit.Cell.level);
+                unit.BonusDamage += unit.Cell.permanentAttack + unit.Card.BaseDamageAtLevel(unit.Cell.level) - unit.Card.damage;
                 unit.DamageMultiplier += unit.Cell.permanentAttackFraction;
                 foreach (var enchant in unit.Cell.Enchantments(ResolveCard))
                 {
@@ -512,9 +526,9 @@ namespace Ninequeen.Battle
                 string faction = stage.RuleText(RuleType.OnlyFaction);
                 if (!string.IsNullOrEmpty(faction) && enemy.faction != faction) continue;
                 EnemySpec scaled = enemy.Copy();
-                float scale = wave.healthScale * EnemyScale();
-                scaled.health = Math.Max(1, (int)Math.Round(enemy.health * scale));
-                scaled.damage = Math.Max(1, (int)Math.Round(enemy.damage * scale));
+                float scale = EnemyScale();
+                scaled.health = Math.Max(1, (int)Math.Round(enemy.health * wave.healthScale * scale));
+                scaled.damage = Math.Max(1, (int)Math.Round(enemy.damage * wave.damageScale * scale));
                 for (int count = 0; count < entry.count; count++) pending.Add(scaled);
             }
 
@@ -543,6 +557,10 @@ namespace Ninequeen.Battle
             }
             pendingWaveModifiers.Clear();
 
+            SettleAnnualUpkeep();
+            SettleArcaneLibraries();
+            ClearTemporaryHand();
+            DeconstructionAutoStartDeferred = false;
             Phase = BattlePhase.Battle;
             Status = "第 " + (WaveIndex + 1) + " 波来袭。";
             return true;
@@ -637,6 +655,7 @@ namespace Ninequeen.Battle
 
             Phase = BattlePhase.Build;
             Status = "已解锁地块 " + pos + "。";
+            BeginTowerPreparation();
             return true;
         }
 
@@ -684,9 +703,12 @@ namespace Ninequeen.Battle
 
             CardSpec princess = null;
             var others = new List<CardSpec>();
+            var temporary = new List<CardSpec>();
             for (int i = 0; i < hand.Count; i++)
             {
-                if (hand[i].type == CardType.Princess && princess == null)
+                if (hand[i].isTemporarySpell)
+                    temporary.Add(hand[i]);
+                else if (hand[i].type == CardType.Princess && !Grid.HasPrincess && princess == null)
                     princess = hand[i];
                 else
                     others.Add(hand[i]);
@@ -695,7 +717,7 @@ namespace Ninequeen.Battle
             if (others.Count == 0 && drawPile.Count == 0)
                 return ActionResult.DeckEmpty;
 
-            Gold -= cost;
+            TrySpendGold(cost);
             rerollCount++;
 
             for (int i = 0; i < others.Count; i++)
@@ -707,6 +729,7 @@ namespace Ninequeen.Battle
 
             ShuffleDrawPile();
             Draw(others.Count);
+            hand.AddRange(temporary);
 
             Status = "已重抽手牌（花费 " + cost + " 金币）。";
             return ActionResult.Ok;
@@ -732,7 +755,7 @@ namespace Ninequeen.Battle
             if (Gold < stage.refitCost)
                 return ActionResult.NotEnoughGold;
 
-            Gold -= stage.refitCost;
+            TrySpendGold(stage.refitCost);
             int heal = (int)Math.Round(cell.MaxHealth * stage.refitHealFraction, MidpointRounding.AwayFromZero);
             if (heal < 1)
                 heal = 1;
@@ -758,7 +781,7 @@ namespace Ninequeen.Battle
             if (Gold < stage.refitCost)
                 return ActionResult.NotEnoughGold;
 
-            Gold -= stage.refitCost;
+            TrySpendGold(stage.refitCost);
 
             bool movingPrincess = src.Card.type == CardType.Princess;
             src.MoveCardTo(dst);
@@ -801,7 +824,7 @@ namespace Ninequeen.Battle
             if (Gold < stage.refitCost)
                 return ActionResult.NotEnoughGold;
 
-            Gold -= stage.refitCost;
+            TrySpendGold(stage.refitCost);
             RemoveCard(cell);
             Status = "已铲除一格建筑。";
             return ActionResult.Ok;
@@ -894,10 +917,16 @@ namespace Ninequeen.Battle
             if (!Grid.HasPrincess || handIndex < 0 || handIndex >= hand.Count)
                 return ActionResult.InvalidTarget;
             CardSpec card = hand[handIndex];
-            if (card.type != CardType.Tome || !CanBindTome(card))
+            if (card.type != CardType.Tome || !IsCardTypeAllowed(stage, card.type))
                 return ActionResult.InvalidTarget;
 
-            switch (card.effect)
+            if (card.isTemporarySpell || card.effect == "holy_prayer" || card.effect == "tower_chain" || card.effect == "arcane_deconstruct")
+            {
+                if (!target.HasValue) return ActionResult.InvalidTarget;
+                ActionResult towerResult = PlayTowerTome(card, target.Value);
+                if (towerResult != ActionResult.Ok) return towerResult;
+            }
+            else switch (card.effect)
             {
                 case "heal":
                     GridCell princess = Grid.At(Grid.PrincessPos);
@@ -926,8 +955,8 @@ namespace Ninequeen.Battle
             }
 
             hand.RemoveAt(handIndex);
-            discardPile.Add(card);
-            TomesPlayed++;
+            if (!card.isTemporarySpell) discardPile.Add(card);
+            RegisterSpellPlayed();
             Status = "已打出 " + card.name + "。";
             TryAutoStartCombat();
             return ActionResult.Ok;

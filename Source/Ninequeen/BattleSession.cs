@@ -12,6 +12,7 @@ namespace Ninequeen.Battle
         public Battle2D Combat { get; private set; }
         public Battlefield2DConfig Config { get; private set; }
         private readonly CellView[] cellViews = new CellView[BattleGrid.MaxSize * BattleGrid.MaxSize];
+        private readonly HandCardView[] rewardViews = new HandCardView[BattleSim.MaxRewardChoices];
         private HandCardView[] handViews = new HandCardView[16];
 
         public bool InCombat
@@ -26,7 +27,7 @@ namespace Ninequeen.Battle
 
         public int WaveNumber
         {
-            get { return Build.CurrentWaveIndex + 1; }
+            get { return Build.CurrentWaveIndex + (Build.Phase == BattlePhase.Reward ? 0 : 1); }
         }
 
         public BattleSession(StageSpec stage, IEnumerable<EnemySpec> enemies, Battlefield2DConfig config = null)
@@ -60,6 +61,10 @@ namespace Ninequeen.Battle
             BeginCombat();
             return result;
         }
+
+        public ActionResult ChooseReward(int choiceIndex) => Build.ChooseReward(choiceIndex);
+
+        public ActionResult RerollRewards() => Build.RerollRewards();
 
         public ActionResult PlayHand(int handIndex, GridPos? target)
         {
@@ -160,6 +165,7 @@ namespace Ninequeen.Battle
                         Pos = pos, CardId = card?.id ?? "", Name = card?.name ?? "", Type = card?.type ?? CardType.Building,
                         ActualUnitCount = Build.ActualUnitCount(pos), Level = cell.level, MaxLevel = card?.maxLevel ?? 0,
                         EnchantCount = enchants,
+                        InscribedSpellCount = cell.inscribedSpells.Count, ChainCount = Build.ChainCount(cell),
                         IsUnlocked = grid.IsUnlocked(pos),
                         CanUnlock = Build.Phase == BattlePhase.Expand && grid.CanUnlock(pos)
                     };
@@ -167,10 +173,13 @@ namespace Ninequeen.Battle
             int handCount = Build.Hand.Count;
             if (handViews.Length < handCount) Array.Resize(ref handViews, Math.Max(handCount, handViews.Length * 2));
             for (int i = 0; i < handCount; i++) handViews[i] = new HandCardView(Build.Hand[i]);
+            int rewardCount = Build.RewardChoices.Count;
+            for (int i = 0; i < rewardCount; i++) rewardViews[i] = new HandCardView(Build.RewardChoices[i]);
             Battle2D view = settledBattlefield ??
                 (InCombat ? Combat : BattleCompiler.FromBoard(Build.Grid, Build.StageConfig, Config, null, null, Build));
             return new BattleViewState(new ReadOnlyMemory<CellView>(cellViews, 0, count),
-                new ReadOnlyMemory<HandCardView>(handViews, 0, handCount), view, Build);
+                new ReadOnlyMemory<HandCardView>(handViews, 0, handCount),
+                new ReadOnlyMemory<HandCardView>(rewardViews, 0, rewardCount), view, Build);
         }
 
         public void Step() => Tick(Battle2D.TickSeconds);

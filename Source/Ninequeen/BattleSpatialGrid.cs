@@ -43,6 +43,93 @@ namespace Ninequeen.Battle
             return new Candidates(layers[index], x, y - yMin, channel, budget, seed);
         }
 
+        public int FindNearestEnemy(UnitPool units, float x, float y, float minimumX = float.NegativeInfinity,
+            float minimumY = float.NegativeInfinity, float maximumY = float.PositiveInfinity,
+            GridChannel channel = GridChannel.Enemy)
+        {
+            var search = new NearestEnemySearch
+            {
+                X = x, Y = y, MinimumX = minimumX, MinimumY = minimumY, MaximumY = maximumY,
+                DistanceSquared = float.PositiveInfinity, Channel = channel
+            };
+            int topIndex = layers.Length - 1;
+            Layer top = layers[topIndex];
+            for (int row = 0; row < top.Height; row++)
+                for (int column = 0; column < top.Width; column++)
+                    FindNearestEnemyInCell(units, topIndex, column, row, ref search);
+            return search.Id;
+        }
+
+        private struct NearestEnemySearch
+        {
+            public float X;
+            public float Y;
+            public float MinimumX;
+            public float MinimumY;
+            public float MaximumY;
+            public float DistanceSquared;
+            public GridChannel Channel;
+            public int Id;
+        }
+
+        private void FindNearestEnemyInCell(UnitPool units, int layerIndex, int column, int row,
+            ref NearestEnemySearch search)
+        {
+            Layer layer = layers[layerIndex];
+            if (column >= layer.Width || row >= layer.Height) return;
+            int bucket = layer.Bucket(column, row, search.Channel);
+            int count = layer.Counts[bucket];
+            if (count == 0) return;
+
+            // Coarser cells reject empty or farther regions before examining exact live candidates.
+            const float edgeTolerance = 0.0001f;
+            float left = column == 0 ? float.NegativeInfinity : column * layer.Size - edgeTolerance;
+            float right = column == layer.Width - 1 ? float.PositiveInfinity : (column + 1) * layer.Size + edgeTolerance;
+            float bottom = row == 0 ? float.NegativeInfinity : yMin + row * layer.Size - edgeTolerance;
+            float top = row == layer.Height - 1 ? float.PositiveInfinity : yMin + (row + 1) * layer.Size + edgeTolerance;
+            left = Math.Max(left, search.MinimumX);
+            bottom = Math.Max(bottom, search.MinimumY);
+            top = Math.Min(top, search.MaximumY);
+            if (left > right || bottom > top) return;
+            float dx = Math.Max(0f, Math.Max(left - search.X, search.X - right));
+            float dy = Math.Max(0f, Math.Max(bottom - search.Y, search.Y - top));
+            if (dx * dx + dy * dy > search.DistanceSquared) return;
+
+            if (layerIndex == 0)
+            {
+                int end = layer.Offsets[bucket] + count;
+                for (int i = layer.Offsets[bucket]; i < end; i++)
+                {
+                    int id = layer.Items[i];
+                    ref UnitState enemy = ref units[id];
+                    if (!enemy.Alive || enemy.X < search.MinimumX || enemy.Y < search.MinimumY || enemy.Y > search.MaximumY)
+                        continue;
+                    dx = enemy.X - search.X;
+                    dy = enemy.Y - search.Y;
+                    float distanceSquared = dx * dx + dy * dy;
+                    if (distanceSquared < search.DistanceSquared ||
+                        (distanceSquared == search.DistanceSquared && id < search.Id))
+                    {
+                        search.DistanceSquared = distanceSquared;
+                        search.Id = id;
+                    }
+                }
+                return;
+            }
+
+            float childSize = layers[layerIndex - 1].Size;
+            int firstColumn = column * 2;
+            int firstRow = row * 2;
+            int nearColumn = search.X < (firstColumn + 1) * childSize ? firstColumn : firstColumn + 1;
+            int nearRow = search.Y - yMin < (firstRow + 1) * childSize ? firstRow : firstRow + 1;
+            int farColumn = 2 * firstColumn + 1 - nearColumn;
+            int farRow = 2 * firstRow + 1 - nearRow;
+            FindNearestEnemyInCell(units, layerIndex - 1, nearColumn, nearRow, ref search);
+            FindNearestEnemyInCell(units, layerIndex - 1, farColumn, nearRow, ref search);
+            FindNearestEnemyInCell(units, layerIndex - 1, nearColumn, farRow, ref search);
+            FindNearestEnemyInCell(units, layerIndex - 1, farColumn, farRow, ref search);
+        }
+
         internal sealed class Layer
         {
             private const int Channels = 4;

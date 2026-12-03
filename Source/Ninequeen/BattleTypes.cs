@@ -23,7 +23,8 @@ namespace Ninequeen.Battle
         Battle,
         Expand,
         Victory,
-        Defeat
+        Defeat,
+        Reward
     }
 
     public enum RuleType
@@ -41,6 +42,9 @@ namespace Ninequeen.Battle
         public string id = "";
         public string themeColor = "";
         public string mirrorFallbackColor = "";
+        public string[] pool = Array.Empty<string>();
+        public string[] startingDeck = Array.Empty<string>();
+        public int startingHand;
     }
 
     public sealed class CardSpec
@@ -52,6 +56,7 @@ namespace Ninequeen.Battle
         public int cost;
 
         public int health;
+        public int[] healthByLevel = Array.Empty<int>();
         public int damage;
         public float range = 1f;
         public float interval = 1f;
@@ -86,7 +91,7 @@ namespace Ninequeen.Battle
         public float engageYThreshold;
 
         public int baseUnitCount = 1;
-        public int initialDeployCount = 1;
+        public int initialDeployCount = 20;
         public FormationShape formationShape;
         public float unitSpacing = 0.3f;
         public float speed;
@@ -94,7 +99,6 @@ namespace Ninequeen.Battle
         public int armorPierce;
         public int level = 1;
         public int maxLevel = 3;
-        public int extraUnitsPerUpgrade;
         public int extraHealthPerUpgrade;
         public int extraDamagePerUpgrade;
         public float attackSpeedPerUpgrade;
@@ -124,6 +128,77 @@ namespace Ninequeen.Battle
         public float explosionRadiusX;
         public float explosionRadiusY;
 
+        // Towers select impact targets globally; these fields control a whole salvo.
+        public string towerTargetPriority = "Frontmost";
+        public int[] towerProjectilesByLevel = Array.Empty<int>();
+        public bool towerSplitDamage;
+
+        // Tower faction: prep-generated cards, permanent inscriptions and combat support.
+        public bool isTemporarySpell;
+        public int[] generatedSpellsByLevel = Array.Empty<int>();
+        public string[] temporarySpellPool = Array.Empty<string>();
+        public float inscriptionInterval = 0.25f;
+        public int[] libraryRollsByLevel = Array.Empty<int>();
+        public int[] bounceTargetsByLevel = Array.Empty<int>();
+        public float bounceDamageFraction = 0.6f;
+        public float bounceRadius = 2.5f;
+        public int pierceTargets;
+        public float pierceDamageFraction = 0.6f;
+        public float pierceRange = 3f;
+        public float pierceWidth = 0.8f;
+        public int startingShieldBase;
+        public int startingShieldPerSpell;
+        public int startingShieldCap;
+        public float damageFractionPerSpell;
+        public float supportInterval;
+        public float supportOpeningDelay = 0.5f;
+        public float supportRadius = 3f;
+        public int supportTargets = 3;
+        public float supportBuffFraction = 0.2f;
+        public float supportBuffDuration = 3f;
+        public int supportShieldAmount = 8;
+        public bool ignoresArmor;
+        public int[] damageByLevel = Array.Empty<int>();
+
+        // Greed: level-specific configuration, shared by headless and Unity consumers.
+        public int[] upkeepCosts = Array.Empty<int>();
+        public float[] permanentStatBonuses = Array.Empty<float>();
+        public int[] offeringThresholds = Array.Empty<int>();
+        public int[] pawnReturns = Array.Empty<int>();
+        public float sweepRadius;
+        public float sweepKnockback;
+        public int[] sweepGoldByLevel = Array.Empty<int>();
+        public int sweepExtraGoldEvery = 5;
+        public int sweepGoldMax = 6;
+        public int sweepBattleGoldCap = 24;
+        public int knockbackEveryAttacks;
+        public float attackKnockback;
+        public float[] killGoldChanceByLevel = Array.Empty<float>();
+        public int[] killGoldCapByLevel = Array.Empty<int>();
+        public float[] vulnerabilityByLevel = Array.Empty<float>();
+        public int[] markedDeathDamageByLevel = Array.Empty<int>();
+        public float markedDeathRadius;
+        public float markedDeathGoldChance;
+        public int markedDeathGoldCap;
+        public float[] intervalByLevel = Array.Empty<float>();
+        public float stunDuration;
+        public float spentDamageFactor;
+        public bool globalTargeting;
+        public bool allowPrincessStacking;
+        public float[] princessSkillScaleByLevel = Array.Empty<float>();
+
+        public int BaseHealthAtLevel(int currentLevel) =>
+            AtTier(healthByLevel, currentLevel, health) + extraHealthPerUpgrade * UpgradeCount(currentLevel);
+
+        public int BaseDamageAtLevel(int currentLevel) =>
+            AtTier(damageByLevel, currentLevel, damage) + extraDamagePerUpgrade * UpgradeCount(currentLevel);
+
+        public float SkillScaleAtLevel(int currentLevel) => princessSkillScaleByLevel != null && princessSkillScaleByLevel.Length > 0
+            ? princessSkillScaleByLevel[Math.Max(0, Math.Min(princessSkillScaleByLevel.Length - 1, currentLevel - 1))] : 1f;
+
+        private static int AtTier(int[] values, int currentLevel, int fallback) => values != null && values.Length > 0
+            ? values[Math.Max(0, Math.Min(values.Length - 1, currentLevel - 1))] : fallback;
+
         internal int UpgradeCount(int currentLevel) => Math.Max(0, currentLevel - Math.Max(1, level));
 
         internal float EffectMultiplier(int currentLevel) => 1f + UpgradeCount(currentLevel) * effectFractionPerUpgrade;
@@ -151,6 +226,9 @@ namespace Ninequeen.Battle
         public bool ranged;
         public float engageYThreshold;
         public int killGold;
+        public float cleaveRadius;
+        public int cleaveMaxTargets;
+        public float cleaveDamageMultiplier = 1f;
 
         internal EnemySpec Copy() { return (EnemySpec)MemberwiseClone(); }
     }
@@ -172,8 +250,9 @@ namespace Ninequeen.Battle
     {
         public string name = "";
         public WaveEntry[] roster = new WaveEntry[0];
-        public float spawnInterval = 0.8f;
+        public float spawnInterval;
         public float healthScale = 1f;
+        public float damageScale = 1f;
         public int clearGold = 6;
         public WavePulse[] pulses = new WavePulse[0];
 
@@ -222,6 +301,8 @@ namespace Ninequeen.Battle
         public string title = "";
         public string brief = "";
         public int startGold = 20;
+        /// <summary>Success-year base income; zero preserves older custom scenarios.</summary>
+        public int annualGoldIncome;
 
         /// <summary>每清多少波进入一次扩张回合；0 表示本关不扩张。</summary>
         public int expandEvery = 3;
@@ -263,6 +344,7 @@ namespace Ninequeen.Battle
         public List<CardSpec> cardCatalog = new List<CardSpec>();
         public List<FactionConfig> factions = new List<FactionConfig>();
         public Battlefield2DConfig battlefield;
+        public StageInitialSetup initialSetup;
         public List<WaveSpec> waves = new List<WaveSpec>();
         public string intro = "";
         public string outro = "";

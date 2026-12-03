@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c10b0e58629748b1a1e3c7ec59295e02, type: 3}
+  m_Name: CampBuildingVisualRegistry
+  m_EditorClassIdentifier: 
+  entries:
+  - cardId: princess
+    worldWidth: 3.45
+    worldHeight: 3.1
+    levels:
+    - {fileID: 2800000, guid: a466b4c81908e834ba820235e5afb966, type: 3}
+    - {fileID: 2800000, guid: 5b625c01be9bb0047b91cc61cc535b3c, type: 3}
+    - {fileID: 2800000, guid: ffb1dbfe2df419140a0683d47fa8e4b9, type: 3}
+  - cardId: ash_squire
+    worldWidth: 3.45
+    worldHeight: 3.1
+    levels:
+    - {fileID: 2800000, guid: e9baff817954c51439dc09b9f5c1da74, type: 3}
+    - {fileID: 2800000, guid: 7fd2b2377f433ad4883cbd88dd145f16, type: 3}
+    - {fileID: 2800000, guid: 3d6c7b8d544e1214db3e45f51e9e2d99, type: 3}
+  - cardId: bone_lancer
+    worldWidth: 3.45
+    worldHeight: 3.1
+    levels:
+    - {fileID: 2800000, guid: fc47207b4e8521f4888b95c7a697aed0, type: 3}
+    - {fileID: 2800000, guid: 36a786f22aaf06a4a99d5906d8bddba8, type: 3}
+    - {fileID: 2800000, guid: a19779b0f9975a04cbc0bade6a8fad90, type: 3}
+  - cardId: ghost_crossbow
+    worldWidth: 3.45
+    worldHeight: 3.1
+    levels:
+    - {fileID: 2800000, guid: c56e1e5af42218a49bab4108dd9a9bef, type: 3}
+    - {fileID: 2800000, guid: 5e342da69ce25c046838e9dc2e23e722, type: 3}
+    - {fileID: 2800000, guid: f80352a84d9209c4a885ce7451363e7b, type: 3}
+  - cardId: wraith_beacon
+    worldWidth: 3.45
+    worldHeight: 3.1
+    levels:
+    - {fileID: 2800000, guid: c5a4a624356ccfe41852d482abe0d3a7, type: 3}
+    - {fileID: 2800000, guid: d065981141b7bae4ebc70975e3f64c62, type: 3}
+    - {fileID: 2800000, guid: d074811951241d049a9ca96cfb65ac38, type: 3}

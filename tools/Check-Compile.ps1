@@ -34,7 +34,7 @@ $sources += @(Get-ChildItem (Join-Path $project 'Assets/ThirdParty') -Filter '*.
     ForEach-Object { $_.FullName })
 if ($Editor) {
     $sources += @(Get-ChildItem (Join-Path $project 'Assets/Editor') -Filter '*.cs' -Recurse |
-        Where-Object Name -ne 'NinequeenGreyboxValidation.cs' |
+        Where-Object Name -notlike 'NinequeenGreyboxValidation*.cs' |
         ForEach-Object { $_.FullName })
 }
 if ($sources.Count -eq 0) { throw '没有找到要编译的 C# 源码。' }

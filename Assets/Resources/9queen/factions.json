@@ -1,30 +1,34 @@
 {
   "battlefield": {
-    "fieldWidth": 16,
-    "yMin": -2.5,
-    "yMax": 2.5,
+    "fieldWidth": 48,
+    "yMin": -13.75,
+    "yMax": 13.75,
     "princessStartX": 2,
     "princessMinX": 1.5,
-    "princessMaxX": 13.5,
+    "princessMaxX": 46,
     "princessSpeed": 2.2,
     "troopSpeed": 1.5,
+    "enemyApproachSpeedMult": 1.8,
     "frontX": 5,
     "midX": 4,
     "backX": 3,
     "towerX": 0,
-    "separationRadius": 0.3,
+    "separationRadius": 0.36,
     "yWeight": 0.65,
     "meleeEngageY": 0.8,
     "rangedEngageY": 2.5,
     "leftSpawnX": 0,
     "reinforceInterval": 1.5,
-    "reinforceBatchSize": 3,
-    "maxActiveFriendlyUnits": 768,
+    "reinforceBatchSize": 10,
+    "maxActiveFriendlyUnits": 500,
+    "maxActiveEnemyUnits": 500,
     "spatialCellSize": 1.0,
     "targetCandidatesPerCell": 64,
     "separationCandidatesPerCell": 32,
     "reinforceApproachSpeedMult": 1.5,
-    "targetAlertRange": 6
+    "targetAlertRange": 6,
+    "battleGoldCap": 40,
+    "goldenPrincessStatFraction": 0.6
   },
   "economy": {
     "rerollBaseCost": 10,
@@ -33,7 +37,8 @@
     "refitHealFraction": 0.2,
     "handKeepLimit": 2,
     "wellSellGold": 10,
-    "seed": 20261130
+    "seed": 20261130,
+    "annualGoldIncome": 10
   },
   "factions": [
     {
@@ -44,12 +49,90 @@
     {
       "id": "spell",
       "themeColor": "#4A9FD0",
-      "mirrorFallbackColor": "#CB6F8E"
+      "mirrorFallbackColor": "#CB6F8E",
+      "pool": [
+        "arcane_princess",
+        "spell_armor",
+        "resonance_priest",
+        "star_mage",
+        "salvation_spire",
+        "great_library",
+        "lightning_rune",
+        "martyr_rune",
+        "sacrifice_copy"
+      ],
+      "startingHand": 8,
+      "startingDeck": [
+        "spell_armor",
+        "spell_armor",
+        "resonance_priest",
+        "star_mage",
+        "salvation_spire",
+        "great_library",
+        "lightning_rune",
+        "martyr_rune",
+        "spell_armor",
+        "resonance_priest",
+        "star_mage",
+        "salvation_spire",
+        "great_library"
+      ]
     },
     {
       "id": "greed",
-      "themeColor": "#CD9D41",
-      "mirrorFallbackColor": "#5BAE91"
+      "themeColor": "#D4A52F",
+      "mirrorFallbackColor": "#B85445",
+      "pool": [
+        "greed_princess",
+        "gold_club_oni",
+        "curse_gold_miko",
+        "alms_shikigami",
+        "daikokuten_bell",
+        "golden_offering_box",
+        "golden_shrine",
+        "pawn",
+        "gold_splash"
+      ],
+      "startingHand": 9,
+      "startingDeck": [
+        "gold_club_oni",
+        "gold_club_oni",
+        "curse_gold_miko",
+        "alms_shikigami",
+        "golden_offering_box",
+        "golden_shrine",
+        "daikokuten_bell",
+        "pawn",
+        "gold_splash"
+      ]
+    },
+    {
+      "id": "tower",
+      "themeColor": "#4ABED4",
+      "mirrorFallbackColor": "#C76EB5",
+      "pool": [
+        "tower_princess",
+        "mithril_golem",
+        "tower_archmage",
+        "djinn_attendant",
+        "titan_thunder_tower",
+        "arcane_library",
+        "knowledge_wall",
+        "holy_prayer",
+        "arcane_deconstruct"
+      ],
+      "startingHand": 9,
+      "startingDeck": [
+        "mithril_golem",
+        "mithril_golem",
+        "tower_archmage",
+        "djinn_attendant",
+        "titan_thunder_tower",
+        "arcane_library",
+        "knowledge_wall",
+        "holy_prayer",
+        "arcane_deconstruct"
+      ]
     }
   ],
   "cards": [
@@ -68,7 +151,12 @@
       "friendlyDeathsPerTrigger": 3,
       "deathShield": 10,
       "shieldDuration": 3.2,
-      "deathAttackBonus": 1
+      "deathAttackBonus": 1,
+      "healthByLevel": [120, 150, 185],
+      "damageByLevel": [14, 18, 22],
+      "princessSkillScaleByLevel": [1.0, 1.25, 1.5],
+      "allowPrincessStacking": true,
+      "maxLevel": 3
     },
     {
       "id": "ash_squire",
@@ -81,12 +169,11 @@
       "range": 0.9,
       "interval": 0.72,
       "baseUnitCount": 7,
-      "initialDeployCount": 4,
+      "initialDeployCount": 20,
       "formationShape": "Phalanx",
       "unitSpacing": 0.27,
       "formationBand": "Front",
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 2,
       "extraHealthPerUpgrade": 5,
       "extraDamagePerUpgrade": 1,
       "attackSpeedPerUpgrade": 0.08
@@ -99,15 +186,14 @@
       "health": 21,
       "damage": 8,
       "armorPierce": 3,
-      "range": 1.28,
+      "range": 2.07,
       "interval": 1.1,
       "baseUnitCount": 5,
-      "initialDeployCount": 4,
+      "initialDeployCount": 20,
       "formationShape": "Column",
       "unitSpacing": 0.29,
       "formationBand": "Mid",
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 2,
       "extraHealthPerUpgrade": 4,
       "extraDamagePerUpgrade": 2,
       "attackSpeedPerUpgrade": 0.08
@@ -122,12 +208,11 @@
       "range": 2.9,
       "interval": 1.02,
       "baseUnitCount": 5,
-      "initialDeployCount": 4,
+      "initialDeployCount": 20,
       "formationShape": "Skirmish",
       "unitSpacing": 0.41,
       "formationBand": "Back",
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 2,
       "extraHealthPerUpgrade": 3,
       "extraDamagePerUpgrade": 1,
       "attackSpeedPerUpgrade": 0.08
@@ -141,6 +226,13 @@
       "damage": 16,
       "range": 6.5,
       "interval": 1.45,
+      "towerTargetPriority": "Backline",
+      "towerProjectilesByLevel": [
+        2,
+        3,
+        4
+      ],
+      "towerSplitDamage": true,
       "splash": 0.88,
       "attackSpeedPerFriendlyDeath": 0.04,
       "maxLevel": 3,
@@ -209,13 +301,12 @@
       "range": 0.95,
       "interval": 0.93,
       "baseUnitCount": 4,
-      "initialDeployCount": 4,
+      "initialDeployCount": 20,
       "formationShape": "Phalanx",
       "unitSpacing": 0.34,
       "formationBand": "Front",
       "healthPerTome": 3,
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 1,
       "extraHealthPerUpgrade": 8,
       "extraDamagePerUpgrade": 1,
       "attackSpeedPerUpgrade": 0.08
@@ -230,14 +321,13 @@
       "range": 1.6,
       "interval": 1.12,
       "baseUnitCount": 3,
-      "initialDeployCount": 3,
+      "initialDeployCount": 20,
       "formationShape": "Column",
       "unitSpacing": 0.31,
       "formationBand": "Mid",
       "attackAuraFraction": 0.24,
       "attackAuraRange": 1.9,
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 1,
       "extraHealthPerUpgrade": 5,
       "extraDamagePerUpgrade": 1,
       "attackSpeedPerUpgrade": 0.08
@@ -252,13 +342,12 @@
       "range": 3.15,
       "interval": 1.38,
       "baseUnitCount": 3,
-      "initialDeployCount": 3,
+      "initialDeployCount": 20,
       "formationShape": "Skirmish",
       "unitSpacing": 0.46,
       "formationBand": "Back",
       "attackPerEnchantStack": 0.35,
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 1,
       "extraHealthPerUpgrade": 4,
       "extraDamagePerUpgrade": 2,
       "attackSpeedPerUpgrade": 0.08
@@ -323,126 +412,391 @@
       "name": "贪婪公主",
       "faction": "greed",
       "type": "Princess",
-      "health": 113,
-      "speed": 1.55,
-      "damage": 38,
-      "range": 3.95,
-      "interval": 1.7,
-      "armorPierce": 2,
-      "extraGoldPerKill": 3
+      "health": 135,
+      "damage": 16,
+      "range": 1.7,
+      "interval": 3.5,
+      "speed": 2.2,
+      "maxLevel": 3,
+      "allowPrincessStacking": true,
+      "sweepRadius": 2.1,
+      "sweepKnockback": 1.8,
+      "sweepGoldByLevel": [
+        2,
+        3,
+        4
+      ],
+      "sweepExtraGoldEvery": 5,
+      "sweepGoldMax": 6,
+      "sweepBattleGoldCap": 24
     },
     {
-      "id": "gold_mercenary",
-      "name": "黄金佣兵",
+      "id": "gold_club_oni",
+      "name": "金棒鬼众",
       "faction": "greed",
       "type": "Troop",
-      "health": 26,
-      "damage": 4,
+      "health": 28,
+      "damage": 5,
       "armor": 1,
-      "range": 1.05,
-      "interval": 0.76,
+      "range": 0.9,
+      "interval": 0.82,
       "baseUnitCount": 5,
-      "initialDeployCount": 4,
+      "initialDeployCount": 20,
       "formationShape": "Phalanx",
-      "unitSpacing": 0.28,
       "formationBand": "Front",
-      "goldPerExtraUnit": 18,
+      "unitSpacing": 0.32,
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 2,
-      "extraHealthPerUpgrade": 5,
-      "extraDamagePerUpgrade": 1,
-      "attackSpeedPerUpgrade": 0.08
+      "knockbackEveryAttacks": 3,
+      "attackKnockback": 0.55,
+      "killGoldChanceByLevel": [
+        0.2,
+        0.3,
+        0.4
+      ],
+      "killGoldCapByLevel": [
+        8,
+        12,
+        16
+      ]
     },
     {
-      "id": "alley_thief",
-      "name": "暗巷窃贼",
+      "id": "curse_gold_miko",
+      "name": "咒金巫女",
       "faction": "greed",
       "type": "Troop",
-      "health": 22,
-      "damage": 9,
-      "speed": 2.75,
-      "range": 0.88,
-      "interval": 0.72,
-      "baseUnitCount": 4,
-      "initialDeployCount": 3,
-      "formationShape": "Skirmish",
-      "unitSpacing": 0.43,
-      "formationBand": "Mid",
-      "huntRanged": true,
+      "health": 16,
+      "damage": 4,
+      "range": 3.4,
+      "interval": 1.1,
+      "baseUnitCount": 5,
+      "initialDeployCount": 20,
+      "formationShape": "Phalanx",
+      "formationBand": "Back",
+      "unitSpacing": 0.32,
       "maxLevel": 3,
-      "extraUnitsPerUpgrade": 2,
-      "extraHealthPerUpgrade": 4,
-      "extraDamagePerUpgrade": 2,
-      "attackSpeedPerUpgrade": 0.08
+      "vulnerabilityByLevel": [
+        0.25,
+        0.35,
+        0.5
+      ],
+      "markedDeathDamageByLevel": [
+        10,
+        16,
+        24
+      ],
+      "markedDeathRadius": 1.25,
+      "markedDeathGoldChance": 0.25,
+      "markedDeathGoldCap": 8
     },
     {
-      "id": "coin_repeater",
-      "name": "投币连发塔",
+      "id": "alms_shikigami",
+      "name": "散财式神",
+      "faction": "greed",
+      "type": "Troop",
+      "health": 14,
+      "damage": 3,
+      "range": 2.9,
+      "interval": 0.5666666666666667,
+      "baseUnitCount": 5,
+      "initialDeployCount": 20,
+      "formationShape": "Phalanx",
+      "formationBand": "Back",
+      "unitSpacing": 0.32,
+      "maxLevel": 3
+    },
+    {
+      "id": "daikokuten_bell",
+      "name": "大黑天金钟",
       "faction": "greed",
       "type": "Tower",
-      "health": 39,
-      "damage": 7,
-      "range": 6.65,
+      "health": 40,
+      "damage": 8,
+      "range": 60,
+      "globalTargeting": true,
+      "interval": 6,
+      "intervalByLevel": [
+        6,
+        5,
+        4
+      ],
+      "splash": 2.25,
+      "stunDuration": 1.0,
+      "spentDamageFactor": 0.15,
+      "maxLevel": 3
+    },
+    {
+      "id": "golden_offering_box",
+      "name": "黄金赛钱箱",
+      "faction": "greed",
+      "type": "Building",
+      "health": 70,
+      "damage": 0,
+      "effect": "upkeep_growth",
+      "upkeepCosts": [
+        10,
+        15,
+        22
+      ],
+      "permanentStatBonuses": [
+        0.15,
+        0.25,
+        0.4
+      ],
+      "maxLevel": 3
+    },
+    {
+      "id": "golden_shrine",
+      "name": "黄金神龛",
+      "faction": "greed",
+      "type": "Building",
+      "health": 70,
+      "damage": 0,
+      "effect": "golden_shrine",
+      "offeringThresholds": [
+        40,
+        35,
+        30
+      ],
+      "maxLevel": 3
+    },
+    {
+      "id": "pawn",
+      "name": "典当",
+      "faction": "greed",
+      "type": "Tome",
+      "effect": "pawn",
+      "pawnReturns": [
+        12,
+        25,
+        45
+      ]
+    },
+    {
+      "id": "gold_splash",
+      "name": "一掷千金",
+      "faction": "greed",
+      "type": "Tome",
+      "cost": 15,
+      "effect": "gold_splash",
+      "effectPower": 0.3
+    },
+    {
+      "id": "tower_princess",
+      "name": "高塔公主",
+      "faction": "tower",
+      "type": "Princess",
+      "health": 115,
+      "damage": 12,
+      "range": 3.6,
+      "interval": 0.95,
+      "engageYThreshold": 2.5,
+      "maxLevel": 3,
+      "allowPrincessStacking": true,
+      "generatedSpellsByLevel": [
+        1,
+        2,
+        3
+      ],
+      "temporarySpellPool": [
+        "temp_thunder_arrow",
+        "temp_frost_ring",
+        "temp_arcane_shield",
+        "temp_mana_surge",
+        "temp_chain_lightning"
+      ],
+      "inscriptionInterval": 0.25,
+      "bounceTargetsByLevel": [
+        1,
+        2,
+        3
+      ],
+      "bounceDamageFraction": 0.6,
+      "bounceRadius": 2.5
+    },
+    {
+      "id": "mithril_golem",
+      "name": "秘银魔像",
+      "faction": "tower",
+      "type": "Troop",
+      "health": 30,
+      "damage": 4,
+      "armor": 1,
+      "range": 0.9,
       "interval": 0.9,
-      "attackSpeedPerGold": 0.008,
+      "speed": 1.0,
+      "baseUnitCount": 5,
+      "initialDeployCount": 20,
+      "formationShape": "Phalanx",
+      "formationBand": "Front",
+      "unitSpacing": 0.32,
       "maxLevel": 3,
-      "extraHealthPerUpgrade": 8,
-      "extraDamagePerUpgrade": 1,
-      "attackSpeedPerUpgrade": 0.12
+      "startingShieldBase": 6,
+      "startingShieldPerSpell": 2,
+      "startingShieldCap": 24
     },
     {
-      "id": "royal_treasury",
-      "name": "皇家金库",
-      "faction": "greed",
+      "id": "tower_archmage",
+      "name": "高塔大法师",
+      "faction": "tower",
+      "type": "Troop",
+      "health": 14,
+      "damage": 5,
+      "range": 3.3,
+      "interval": 1.1,
+      "speed": 1.3,
+      "baseUnitCount": 5,
+      "initialDeployCount": 20,
+      "formationShape": "Phalanx",
+      "formationBand": "Back",
+      "unitSpacing": 0.32,
+      "maxLevel": 3,
+      "pierceTargets": 1,
+      "pierceDamageFraction": 0.6,
+      "pierceRange": 3.0,
+      "pierceWidth": 0.8,
+      "damageFractionPerSpell": 0.05
+    },
+    {
+      "id": "djinn_attendant",
+      "name": "灯神侍从",
+      "faction": "tower",
+      "type": "Troop",
+      "health": 18,
+      "damage": 4,
+      "range": 2.2,
+      "interval": 1.0,
+      "speed": 1.4,
+      "baseUnitCount": 5,
+      "initialDeployCount": 20,
+      "formationShape": "Phalanx",
+      "formationBand": "Mid",
+      "unitSpacing": 0.32,
+      "maxLevel": 3
+    },
+    {
+      "id": "titan_thunder_tower",
+      "name": "泰坦雷塔",
+      "faction": "tower",
+      "type": "Tower",
+      "health": 40,
+      "damage": 24,
+      "range": 60,
+      "interval": 2.8,
+      "intervalByLevel": [
+        2.8,
+        2.5,
+        2.2
+      ],
+      "damageByLevel": [
+        24,
+        32,
+        42
+      ],
+      "towerTargetPriority": "HighestMaxHealthFocus",
+      "ignoresArmor": true,
+      "maxLevel": 3
+    },
+    {
+      "id": "arcane_library",
+      "name": "奥术图书馆",
+      "faction": "tower",
       "type": "Building",
-      "health": 44,
-      "effect": "treasury",
-      "effectPower": 9,
-      "level": 1,
-      "maxLevel": 3,
-      "extraHealthPerUpgrade": 9,
-      "effectFractionPerUpgrade": 1.0
+      "health": 70,
+      "damage": 0,
+      "effect": "arcane_library",
+      "libraryRollsByLevel": [
+        1,
+        2,
+        3
+      ],
+      "effectChance": 0.5,
+      "maxLevel": 3
     },
     {
-      "id": "gilded_beacon",
-      "name": "镀金灯塔",
-      "faction": "greed",
+      "id": "knowledge_wall",
+      "name": "知识之墙",
+      "faction": "tower",
       "type": "Building",
-      "health": 42,
-      "effect": "gild_neighbors",
-      "effectPower": 0.08,
-      "secondaryPower": 0.07,
-      "aura": "income",
-      "auraPower": 2,
-      "maxLevel": 3,
-      "extraHealthPerUpgrade": 8,
-      "effectFractionPerUpgrade": 0.5
+      "health": 70,
+      "damage": 0,
+      "effect": "knowledge_wall",
+      "permanentStatBonuses": [
+        0.04,
+        0.06,
+        0.09
+      ],
+      "maxLevel": 3
     },
     {
-      "id": "gild_mark",
-      "name": "点金印记",
-      "faction": "greed",
-      "type": "Enchantment",
-      "effect": "kill_gold",
-      "effectPower": 2,
-      "effectChance": 0.32
-    },
-    {
-      "id": "overinvestment",
-      "name": "超额投资",
-      "faction": "greed",
+      "id": "holy_prayer",
+      "name": "神圣祈祷",
+      "faction": "tower",
       "type": "Tome",
-      "cost": 18,
-      "effect": "investment",
-      "effectPower": 0.22
+      "effect": "holy_prayer",
+      "effectPower": 0.15,
+      "secondaryPower": 0.1
     },
     {
-      "id": "asset_mortgage",
-      "name": "资产抵押",
-      "faction": "greed",
+      "id": "arcane_deconstruct",
+      "name": "奥术解构",
+      "faction": "tower",
       "type": "Tome",
-      "effect": "mortgage",
-      "effectPower": 12
+      "effect": "arcane_deconstruct",
+      "effectCount": 3
+    },
+    {
+      "id": "temp_thunder_arrow",
+      "name": "雷鸣箭",
+      "faction": "tower",
+      "type": "Tome",
+      "isTemporarySpell": true,
+      "effect": "tower_thunder",
+      "damage": 10
+    },
+    {
+      "id": "temp_frost_ring",
+      "name": "寒冰环",
+      "faction": "tower",
+      "type": "Tome",
+      "isTemporarySpell": true,
+      "effect": "tower_frost",
+      "damage": 5,
+      "splash": 2.0,
+      "effectPower": 0.3,
+      "effectInterval": 2.5
+    },
+    {
+      "id": "temp_arcane_shield",
+      "name": "奥术盾",
+      "faction": "tower",
+      "type": "Tome",
+      "isTemporarySpell": true,
+      "effect": "tower_shield",
+      "effectPower": 10,
+      "effectCount": 4
+    },
+    {
+      "id": "temp_mana_surge",
+      "name": "魔力激荡",
+      "faction": "tower",
+      "type": "Tome",
+      "isTemporarySpell": true,
+      "effect": "tower_mana",
+      "effectPower": 0.1,
+      "effectInterval": 4.0,
+      "secondaryPower": 0.6
+    },
+    {
+      "id": "temp_chain_lightning",
+      "name": "连锁闪电",
+      "faction": "tower",
+      "type": "Tome",
+      "isTemporarySpell": true,
+      "effect": "tower_chain_burst",
+      "damage": 8,
+      "effectPower": 6,
+      "effectCount": 3,
+      "splash": 2.5
     }
   ],
   "pressure": {
@@ -450,9 +804,9 @@
     "lastEnemyCount": 45,
     "startGold": 30,
     "enemyId": "soul",
-    "pulseSize": 4,
-    "pulseDelay": 1.1,
-    "withinPulseInterval": 0.09,
+    "pulseSize": 3,
+    "pulseDelay": 1.18,
+    "withinPulseInterval": 0.1,
     "placements": [
       {
         "card": "princess",
@@ -602,42 +956,42 @@
             "y": 2
           },
           {
-            "card": "gold_mercenary",
+            "card": "gold_club_oni",
             "x": 2,
             "y": 1
           },
           {
-            "card": "gold_mercenary",
+            "card": "gold_club_oni",
             "x": 2,
             "y": 3
           },
           {
-            "card": "alley_thief",
+            "card": "curse_gold_miko",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "card": "alms_shikigami",
             "x": 1,
             "y": 3
           },
           {
-            "card": "coin_repeater",
-            "x": 3,
-            "y": 1
-          },
-          {
-            "card": "royal_treasury",
+            "card": "golden_offering_box",
             "x": 1,
-            "y": 1
+            "y": 2
           },
           {
-            "card": "gilded_beacon",
+            "card": "golden_shrine",
             "x": 3,
             "y": 2
           },
           {
-            "card": "gild_mark",
-            "x": 2,
+            "card": "daikokuten_bell",
+            "x": 3,
             "y": 1
           },
           {
-            "card": "overinvestment",
+            "card": "gold_splash",
             "x": 2,
             "y": 3
           }
@@ -653,7 +1007,7 @@
             "y": 2
           },
           {
-            "card": "gold_mercenary",
+            "card": "gold_club_oni",
             "x": 2,
             "y": 1
           },
@@ -678,7 +1032,7 @@
             "y": 2
           },
           {
-            "card": "royal_treasury",
+            "card": "golden_shrine",
             "x": 3,
             "y": 2
           },
@@ -693,6 +1047,111 @@
             "y": 2
           }
         ]
+      }
+    ]
+  },
+  "greedSimulation": {
+    "years": 6,
+    "seeds": 24,
+    "referenceInitialTroops": 20,
+    "pressureRatios": [
+      1.5,
+      1.8,
+      2.2
+    ],
+    "annualIncome": 10,
+    "battleGoldCap": 40,
+    "princessSweepGoldCap": 24,
+    "mikoGoldCapPerCamp": 8,
+    "shrineMode": "permanent_global_unlocks_best_active_threshold",
+    "opening": [
+      {
+        "card": "greed_princess",
+        "x": 2,
+        "y": 2
+      },
+      {
+        "card": "gold_club_oni",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "card": "gold_club_oni",
+        "x": 2,
+        "y": 3
+      },
+      {
+        "card": "curse_gold_miko",
+        "x": 1,
+        "y": 1
+      },
+      {
+        "card": "alms_shikigami",
+        "x": 1,
+        "y": 3
+      },
+      {
+        "card": "golden_offering_box",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "card": "golden_shrine",
+        "x": 3,
+        "y": 2
+      },
+      {
+        "card": "daikokuten_bell",
+        "x": 3,
+        "y": 1
+      }
+    ]
+  },
+  "towerSimulation": {
+    "years": 6,
+    "seeds": 24,
+    "referenceInitialTroops": 20,
+    "representativeSeed": 20261130,
+    "opening": [
+      {
+        "card": "tower_princess",
+        "x": 2,
+        "y": 2
+      },
+      {
+        "card": "knowledge_wall",
+        "x": 1,
+        "y": 2
+      },
+      {
+        "card": "mithril_golem",
+        "x": 2,
+        "y": 1
+      },
+      {
+        "card": "mithril_golem",
+        "x": 2,
+        "y": 3
+      },
+      {
+        "card": "tower_archmage",
+        "x": 1,
+        "y": 1
+      },
+      {
+        "card": "djinn_attendant",
+        "x": 1,
+        "y": 3
+      },
+      {
+        "card": "arcane_library",
+        "x": 3,
+        "y": 2
+      },
+      {
+        "card": "titan_thunder_tower",
+        "x": 3,
+        "y": 1
       }
     ]
   }

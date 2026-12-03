@@ -1,0 +1,467 @@
+{
+  "id": "adventure-18y",
+  "title": "18年冒险",
+  "startGold": 20,
+  "annualGoldIncome": 10,
+  "expandEvery": 1,
+  "drawPerWave": 2,
+  "handKeepLimit": 2,
+  "initialTroopCount": 5,
+  "loadouts": [
+    {
+      "faction": "void",
+      "princess": "princess",
+      "troop": "ash_squire",
+      "hand": [
+        "ghost_crossbow",
+        "bone_camp",
+        "wraith_beacon",
+        "bone_lancer"
+      ],
+      "deck": [
+        "ember_charm",
+        "void_banner",
+        "tome_recruit",
+        "princess"
+      ]
+    },
+    {
+      "faction": "greed",
+      "princess": "greed_princess",
+      "troop": "gold_club_oni",
+      "hand": [
+        "curse_gold_miko",
+        "golden_offering_box",
+        "daikokuten_bell",
+        "golden_shrine"
+      ],
+      "deck": [
+        "alms_shikigami",
+        "pawn",
+        "gold_splash",
+        "greed_princess"
+      ]
+    },
+    {
+      "faction": "tower",
+      "princess": "tower_princess",
+      "troop": "mithril_golem",
+      "hand": [
+        "tower_archmage",
+        "arcane_library",
+        "titan_thunder_tower",
+        "knowledge_wall"
+      ],
+      "deck": [
+        "djinn_attendant",
+        "holy_prayer",
+        "chain_lightning",
+        "tower_princess"
+      ]
+    }
+  ],
+  "waves": [
+    {
+      "name": "第1年·发育期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.00,
+      "damageScale": 1.00,
+      "roster": [
+        {
+          "id": "soul",
+          "count": 10
+        }
+      ]
+    },
+    {
+      "name": "第2年·发育期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.00,
+      "damageScale": 1.00,
+      "roster": [
+        {
+          "id": "soul",
+          "count": 12
+        },
+        {
+          "id": "spear",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "第3年·发育期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.00,
+      "damageScale": 1.00,
+      "roster": [
+        {
+          "id": "soul",
+          "count": 14
+        },
+        {
+          "id": "spear",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "name": "第4年·发育期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.00,
+      "damageScale": 1.00,
+      "roster": [
+        {
+          "id": "soul",
+          "count": 12
+        },
+        {
+          "id": "spear",
+          "count": 6
+        },
+        {
+          "id": "deadeye",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "name": "第5年·发育期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.00,
+      "damageScale": 1.00,
+      "roster": [
+        {
+          "id": "soul",
+          "count": 12
+        },
+        {
+          "id": "spear",
+          "count": 6
+        },
+        {
+          "id": "deadeye",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "name": "第6年·一阶段小考",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.30,
+      "damageScale": 1.15,
+      "roster": [
+        {
+          "id": "soul",
+          "count": 10
+        },
+        {
+          "id": "colossus",
+          "count": 8
+        },
+        {
+          "id": "deadeye",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "name": "第7年·成长期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.45,
+      "damageScale": 1.20,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 14
+        },
+        {
+          "id": "colossus",
+          "count": 8
+        },
+        {
+          "id": "deadeye",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "name": "第8年·成长期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.60,
+      "damageScale": 1.25,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 16
+        },
+        {
+          "id": "colossus",
+          "count": 10
+        },
+        {
+          "id": "deadeye",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "name": "第9年·成长期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.75,
+      "damageScale": 1.30,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 21
+        },
+        {
+          "id": "colossus",
+          "count": 8
+        },
+        {
+          "id": "deadeye",
+          "count": 12
+        },
+        {
+          "id": "giant_elite",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "第10年·成长期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 1.90,
+      "damageScale": 1.35,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 23
+        },
+        {
+          "id": "colossus",
+          "count": 10
+        },
+        {
+          "id": "deadeye",
+          "count": 12
+        },
+        {
+          "id": "giant_elite",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "第11年·成长期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 2.05,
+      "damageScale": 1.40,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 25
+        },
+        {
+          "id": "colossus",
+          "count": 10
+        },
+        {
+          "id": "deadeye",
+          "count": 14
+        },
+        {
+          "id": "giant_elite",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "第12年·二阶段大考",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 2.40,
+      "damageScale": 1.60,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 26
+        },
+        {
+          "id": "colossus",
+          "count": 12
+        },
+        {
+          "id": "deadeye",
+          "count": 14
+        },
+        {
+          "id": "giant_elite",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "第13年·滚雪球期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 2.70,
+      "damageScale": 1.72,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 28
+        },
+        {
+          "id": "colossus",
+          "count": 14
+        },
+        {
+          "id": "deadeye",
+          "count": 16
+        },
+        {
+          "id": "giant_elite",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "第14年·滚雪球期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 3.00,
+      "damageScale": 1.85,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 32
+        },
+        {
+          "id": "colossus",
+          "count": 14
+        },
+        {
+          "id": "deadeye",
+          "count": 18
+        },
+        {
+          "id": "giant_elite",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "第15年·滚雪球期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 3.35,
+      "damageScale": 1.98,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 33
+        },
+        {
+          "id": "colossus",
+          "count": 16
+        },
+        {
+          "id": "deadeye",
+          "count": 20
+        },
+        {
+          "id": "giant_elite",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "name": "第16年·滚雪球期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 3.70,
+      "damageScale": 2.12,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 37
+        },
+        {
+          "id": "colossus",
+          "count": 16
+        },
+        {
+          "id": "deadeye",
+          "count": 22
+        },
+        {
+          "id": "giant_elite",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "name": "第17年·滚雪球期",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 4.10,
+      "damageScale": 2.26,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 41
+        },
+        {
+          "id": "colossus",
+          "count": 18
+        },
+        {
+          "id": "deadeye",
+          "count": 22
+        },
+        {
+          "id": "giant_elite",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "name": "第18年·终局决战",
+      "spawnInterval": 0,
+      "clearGold": 0,
+      "healthScale": 4.50,
+      "damageScale": 2.40,
+      "roster": [
+        {
+          "id": "swarm_raider",
+          "count": 42
+        },
+        {
+          "id": "colossus",
+          "count": 20
+        },
+        {
+          "id": "deadeye",
+          "count": 26
+        },
+        {
+          "id": "giant_elite",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}

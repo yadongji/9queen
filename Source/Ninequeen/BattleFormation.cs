@@ -26,7 +26,6 @@ namespace Ninequeen.Battle
         public float AnchorY { get { return Template.Y; } }
         public int Remaining { get; internal set; }
         internal UnitState Template;
-        internal int Deployed;
     }
 
     public struct CellView
@@ -39,13 +38,22 @@ namespace Ninequeen.Battle
         public int Level { get; internal set; }
         public int MaxLevel { get; internal set; }
         public int EnchantCount { get; internal set; }
+        public int InscribedSpellCount { get; internal set; }
+        public int ChainCount { get; internal set; }
         public bool IsUnlocked { get; internal set; }
         public bool CanUnlock { get; internal set; }
     }
 
     public sealed partial class Battle2D
     {
+        internal const int TroopsPerColumn = Battlefield2DConfig.MaxActiveTroopsPerCell / 2;
+        private const float PreferredFormationSpacing = 0.52f;
+
         private readonly List<ReserveQueue> reserves = new List<ReserveQueue>();
+        private readonly Dictionary<GridPos, int> livingFromCell = new Dictionary<GridPos, int>(BattleGrid.MaxSize * BattleGrid.MaxSize);
+        private int livingFriendlyTroops;
+        private int livingEnemyTroops;
+        private int troopCountVersion = -1;
         private int reserveCursor;
         private double reinforceElapsed;
 
@@ -62,9 +70,21 @@ namespace Ninequeen.Battle
             int lastId = nextId - 1 + futureUnits;
             units.Reserve(lastId, actorCount);
             spatial.Reserve(actorCount);
-            separationOffsets = new float[lastId + 1];
+            // Each arrival and reserve template can introduce at most one CardId.
+            // Include empty spawner queues; golden copies reuse their principal's ID.
+            // Reserve containers only, preserving the original first-use registration order.
+            int cardCapacity = cardIds.Count + pendingEnemies.Count + reserves.Count;
+            cardIds.Capacity = Math.Max(cardIds.Capacity, cardCapacity);
+            cardIndices.EnsureCapacity(cardCapacity);
+            separationOffsets = new SeparationOffset[lastId + 1];
             viewBuffer = new EntityFrame[actorCount];
-            events.Capacity = Math.Max(events.Capacity, actorCount * 8);
+            events.Capacity = Math.Max(events.Capacity, actorCount * 32);
+            greedTargets.Capacity = Math.Max(greedTargets.Capacity, actorCount);
+            cleaveCandidates.Capacity = Math.Max(cleaveCandidates.Capacity, actorCount);
+            if (chainVisits.Length < lastId + 1) chainVisits = new int[lastId + 1];
+            PrepareCascadeHitBuffer();
+            PrepareTowerEventCapacity(actorCount);
+            PrepareTowerFactionRuntime(lastId);
         }
 
         public ArmyStrengthSummary ArmyStrength
@@ -105,45 +125,87 @@ namespace Ninequeen.Battle
             }
         }
 
-        private int LivingSoldiers()
+        private static bool CountsAsActiveTroop(in UnitState unit) =>
+            unit.Alive && !unit.IsPrincess && !unit.IsSpawner && !unit.IsTower;
+
+        private void CountActiveTroop(in UnitState unit)
         {
-            int count = 0;
-            foreach (int id in units.ActiveIds)
+            if (!CountsAsActiveTroop(unit)) return;
+            if (unit.Side == BattleSide.Enemy)
             {
-                ref UnitState unit = ref units[id];
-                if (unit.Alive && unit.Side == BattleSide.Player && !unit.IsPrincess && !unit.IsSpawner && !unit.IsTower)
-                    count++;
+                livingEnemyTroops++;
+                return;
             }
-            return count;
+            livingFriendlyTroops++;
+            if (unit.SourcePos is GridPos pos)
+            {
+                livingFromCell.TryGetValue(pos, out int count);
+                livingFromCell[pos] = count + 1;
+            }
         }
 
-        internal void DeploySquad(in UnitState template, int count, int initial, int formationIndex)
+        // Deaths are removed from the pool in one pass after each tick. New arrivals
+        // increment the cached counts directly, so spawning a full wave stays linear.
+        private void UpdateTroopCounts()
         {
-            int deployed = Math.Min(Math.Min(count, Math.Max(0, initial)), Math.Max(0, cfg.maxActiveFriendlyUnits - LivingSoldiers()));
-            FormationShape shape = template.Card.formationShape;
-            float spacing = Math.Max(0f, template.Card.unitSpacing);
-            int lanes = shape == FormationShape.Column ? 1 : Math.Min(shape == FormationShape.Phalanx ? 4 : 3, deployed);
-            for (int i = 0; i < deployed; i++)
+            if (troopCountVersion == units.EditVersion) return;
+            livingFriendlyTroops = 0;
+            livingEnemyTroops = 0;
+            livingFromCell.Clear();
+            foreach (int id in units.ActiveIds)
+                CountActiveTroop(units[id]);
+            troopCountVersion = units.EditVersion;
+        }
+
+        private int AvailableTroopSlots(BattleSide side, GridPos? source = null)
+        {
+            UpdateTroopCounts();
+            int configured = side == BattleSide.Player ? cfg.maxActiveFriendlyUnits : cfg.maxActiveEnemyUnits;
+            int occupied = side == BattleSide.Player ? livingFriendlyTroops : livingEnemyTroops;
+            int slots = Math.Min(configured, Battlefield2DConfig.MaxActiveTroopsPerSide) - occupied;
+            if (side == BattleSide.Player && source is GridPos pos)
+            {
+                livingFromCell.TryGetValue(pos, out int cellCount);
+                slots = Math.Min(slots, Battlefield2DConfig.MaxActiveTroopsPerCell - cellCount);
+            }
+            return Math.Max(0, slots);
+        }
+
+        internal void DeploySquad(in UnitState template, int count)
+        {
+            int deployed = Math.Min(Math.Min(count, Battlefield2DConfig.MaxActiveTroopsPerCell),
+                AvailableTroopSlots(BattleSide.Player, template.SourcePos));
+            int frontCount = Math.Min(deployed, TroopsPerColumn);
+            DeployColumn(template, template.X, frontCount, approaching: false);
+            if (deployed > frontCount)
+                DeployColumn(template, template.X - FormationColumnSpacing(cfg), deployed - frontCount,
+                    approaching: false, alignWithFront: true);
+            if (count > deployed) reserves.Add(new ReserveQueue { Template = template, Remaining = count - deployed });
+        }
+
+        internal static float FormationColumnSpacing(Battlefield2DConfig config) =>
+            Math.Min(PreferredFormationSpacing, Math.Max(0f, config.fieldWidth) / (2 * BattleGrid.MaxSize - 1));
+
+        private void DeployColumn(in UnitState template, float x, int count, bool approaching, bool alignWithFront = false)
+        {
+            float laneSpacing = Math.Min(PreferredFormationSpacing, 2f * formationHalfWidth / (TroopsPerColumn - 1));
+            float laneCenter = alignWithFront ? (TroopsPerColumn - 1) * 0.5f - (TroopsPerColumn - count) / 2 :
+                (count - 1) * 0.5f;
+            x = Math.Max(0f, Math.Min(cfg.fieldWidth, x));
+            for (int lane = 0; lane < count; lane++)
             {
                 UnitState unit = template;
-                int rank = i / lanes;
-                int lane = i % lanes;
-                unit.X = Math.Max(0f, Math.Min(cfg.fieldWidth, template.X - rank * spacing));
-                if (shape == FormationShape.Skirmish)
-                    unit.X = Math.Max(0f, unit.X - (lane % 2) * spacing * 0.5f);
-                float formationY = (lane - (lanes - 1) * 0.5f) * spacing;
-                if (lanes > 1)
-                {
-                    float halfWidth = (lanes - 1) * spacing * 0.5f;
-                    float center = Math.Max(cfg.yMin + halfWidth, Math.Min(cfg.yMax - halfWidth, template.Y));
-                    unit.Y = center + formationY;
-                }
-                else
-                    unit.Y = template.Y + BattleCompiler.Jitter(formationIndex) * (deployed == 1 ? 1f : 0f);
-                unit.Y = ClampGroundY(unit.Y);
-                AddUnit(unit);
+                unit.X = x;
+                unit.Y = ClampGroundY(template.Y + (lane - laneCenter) * laneSpacing);
+                unit.HasFormation = true;
+                unit.FormationY = unit.Y;
+                unit.FormationRowY = template.Y;
+                unit.FormationRankOffset = approaching ? 0f : Math.Max(0f, template.X - x);
+                unit.IsApproaching = approaching;
+                int id = AddUnit(unit);
+                if (approaching)
+                    events.Add(new BattleEvent { Kind = "UnitSpawned", TargetId = id, X = unit.X, Y = unit.Y });
             }
-            if (count > deployed) reserves.Add(new ReserveQueue { Template = template, Remaining = count - deployed });
         }
 
         private float ClampGroundY(float y)
@@ -155,25 +217,21 @@ namespace Ninequeen.Battle
         {
             reinforceElapsed += dt;
             float interval = Math.Max(TickSeconds, cfg.reinforceInterval);
+            int maxColumn = Math.Min(TroopsPerColumn, Math.Max(1, cfg.reinforceBatchSize));
+            maxColumn = Math.Min(maxColumn, cfg.maxActiveFriendlyUnits);
             while (reinforceElapsed + 0.000001 >= interval)
             {
                 reinforceElapsed -= interval;
-                int capacity = cfg.maxActiveFriendlyUnits - LivingSoldiers();
+                int capacity = AvailableTroopSlots(BattleSide.Player);
                 for (int offset = 0; offset < reserves.Count && capacity > 0; offset++)
                 {
                     int index = (reserveCursor + offset) % reserves.Count;
                     ReserveQueue reserve = reserves[index];
                     if (reserve.Remaining <= 0) continue;
-                    int count = Math.Min(capacity, Math.Min(reserve.Remaining, Math.Max(1, cfg.reinforceBatchSize)));
-                    for (int i = 0; i < count; i++)
-                    {
-                        UnitState unit = reserve.Template;
-                        unit.X = Math.Max(0f, Math.Min(cfg.fieldWidth, cfg.leftSpawnX));
-                        unit.Y = ClampGroundY(reserve.AnchorY + BattleCompiler.Jitter(reserve.Deployed++) * 0.35f);
-                        unit.IsApproaching = true;
-                        int id = AddUnit(unit);
-                        events.Add(new BattleEvent { Kind = "UnitSpawned", TargetId = id, X = unit.X, Y = unit.Y });
-                    }
+                    int slots = AvailableTroopSlots(BattleSide.Player, reserve.SourcePos);
+                    int count = Math.Min(reserve.Remaining, maxColumn);
+                    if (slots < count) continue;
+                    DeployColumn(reserve.Template, cfg.leftSpawnX, count, approaching: true);
                     reserve.Remaining -= count;
                     reserveCursor = (index + 1) % reserves.Count;
                     break;

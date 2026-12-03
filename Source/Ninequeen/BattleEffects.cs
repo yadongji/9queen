@@ -8,7 +8,8 @@ namespace Ninequeen.Battle
         private Rng combatRng = new Rng(1u);
         private int totalGoldEarned;
         private int friendlyDeaths;
-        private readonly Queue<(int Source, int Target, int Damage)> hits = new Queue<(int, int, int)>(16);
+        private Queue<(int Source, int Target, int Damage)> hits = new Queue<(int, int, int)>(2048);
+        private int hitBufferCapacity = 2048;
         private readonly List<int> cleaveCandidates = new List<int>();
         private int[] chainVisits = Array.Empty<int>();
         private int chainGeneration;
@@ -21,10 +22,11 @@ namespace Ninequeen.Battle
         public int GoldEarned { get; private set; }
         public bool BossDefeated { get; private set; }
 
-        internal void ConfigureEconomy(uint seed, int earned)
+        internal void ConfigureEconomy(uint seed, int earned, int spent = 0)
         {
             combatRng = new Rng(seed);
             totalGoldEarned = earned;
+            totalGoldSpent = Math.Max(0, spent);
         }
 
         private void TickCombatTimers(float dt)
@@ -37,31 +39,52 @@ namespace Ninequeen.Battle
                 if (unit.Card?.attackAuraFraction > 0f)
                     supportRadius = Math.Max(supportRadius, unit.Card.attackAuraRange);
                 unit.Cooldown -= dt;
+                TickTowerFactionTimers(ref unit, dt);
+                unit.StunRemaining = Math.Max(0f, unit.StunRemaining - dt);
                 if (unit.ShieldRemaining <= 0f) continue;
                 unit.ShieldRemaining -= dt;
-                if (unit.ShieldRemaining <= 0f) unit.Shield = 0;
+                if (unit.ShieldRemaining <= 0f) unit.Shield = unit.PersistentShield;
             }
         }
 
         private void Attack(int attackerId, int targetId)
         {
             ref UnitState attacker = ref units[attackerId];
-            if (attacker.Cooldown > 0f) return;
-            attacker.Cooldown = Math.Max(0.1f, attacker.Interval) / Math.Max(0.1f, attacker.AttackRate);
+            if (attacker.Cooldown > 0f || attacker.StunRemaining > 0f) return;
+            attacker.Cooldown = Math.Max(0.1f, attacker.Interval) / Math.Max(0.1f, EffectiveAttackRate(attacker));
             attacker.State = "Attack";
             int damage = EffectiveDamage(attacker);
             TotalSwings++;
+            ref UnitState target = ref units[targetId];
+            events.Add(new BattleEvent
+            {
+                Kind = "Attack", CardId = attacker.CardId, SourceId = attackerId, TargetId = targetId,
+                SourceX = attacker.X, SourceY = attacker.Y, X = target.X, Y = target.Y,
+                Facing = attacker.Facing, IsEnemy = attacker.Side == BattleSide.Enemy, IsPrincess = attacker.IsPrincess,
+                IsGoldenPrincess = attacker.IsGoldenPrincess
+            });
+            attacker.AttackSequence++;
+            if (attacker.Card?.sweepRadius > 0f)
+            {
+                GoldSweep(attackerId, targetId, damage);
+                return;
+            }
+            ApplyBuyLifeMark(attackerId, targetId);
             Hit(attackerId, targetId, damage);
+            if (attacker.Card?.knockbackEveryAttacks > 0 &&
+                attacker.AttackSequence % attacker.Card.knockbackEveryAttacks == 0)
+                Knockback(attackerId, targetId, attacker.Card.attackKnockback);
             if (attacker.SplashX > 0f && attacker.SplashY > 0f)
                 HitEllipse(attackerId, targetId, attacker.SplashX, attacker.SplashY, Math.Max(1, damage / 2));
-            if (attacker.Card?.cleaveMaxTargets > 0) Cleave(attackerId, targetId, damage);
+            if (attacker.CleaveMaxTargets > 0 || attacker.Card?.cleaveMaxTargets > 0) Cleave(attackerId, targetId, damage);
             if (attacker.ChainTargets > 0) Chain(attackerId, targetId);
+            TowerFactionAttack(attackerId, targetId, damage);
         }
 
         private int EffectiveDamage(in UnitState attacker)
         {
-            float damage = attacker.Damage + attacker.WaveBonusDamage;
-            if (attacker.Side != BattleSide.Player || supportRadius <= 0f) return (int)damage;
+            float damage = (attacker.Damage + attacker.WaveBonusDamage + attacker.WaveBonusDamageFraction) * (1f + attacker.TemporaryAttackFraction);
+            if (attacker.Side != BattleSide.Player || supportRadius <= 0f) return (int)Math.Round(damage);
 
             foreach (int id in spatial.Query(attacker.X, attacker.Y, supportRadius, GridChannel.Support))
             {
@@ -82,9 +105,10 @@ namespace Ninequeen.Battle
         {
             ref UnitState attacker = ref units[attackerId];
             ref UnitState center = ref units[centerId];
-            int count = attacker.Card.cleaveMaxTargets;
-            float radius = attacker.Card.cleaveRadius;
-            int cleaveDamage = (int)Math.Round(damage * attacker.Card.cleaveDamageMultiplier);
+            bool compiled = attacker.CleaveMaxTargets > 0;
+            int count = compiled ? attacker.CleaveMaxTargets : attacker.Card.cleaveMaxTargets;
+            float radius = compiled ? attacker.CleaveRadius : attacker.Card.cleaveRadius;
+            int cleaveDamage = (int)Math.Round(damage * (compiled ? attacker.CleaveDamageMultiplier : attacker.Card.cleaveDamageMultiplier));
             if (radius <= 0f || cleaveDamage <= 0) return;
 
             cleaveCandidates.Clear();
@@ -177,9 +201,11 @@ namespace Ninequeen.Battle
                 ref UnitState target = ref units[hit.Target];
                 if (!target.Alive || hit.Damage <= 0) continue;
                 int armorPierce = hit.Source != 0 ? units[hit.Source].ArmorPierce : 0;
-                int armor = Math.Max(0, target.DamageReduction - armorPierce);
-                int damage = Math.Max(1, hit.Damage - armor);
+                int armor = hit.Source != 0 && units[hit.Source].IgnoresArmor ? 0 : Math.Max(0, target.DamageReduction - armorPierce);
+                int damage = Math.Max(1, (int)Math.Round(hit.Damage * (1f + Math.Max(0f, target.Vulnerability))) - armor);
                 int absorbed = Math.Min(target.Shield, damage);
+                int expiringShield = Math.Max(0, target.Shield - target.PersistentShield);
+                target.PersistentShield -= Math.Max(0, absorbed - expiringShield);
                 target.Shield -= absorbed;
                 int hpLost = Math.Min(target.Hp, damage - absorbed);
                 target.Hp -= hpLost;
@@ -196,7 +222,13 @@ namespace Ninequeen.Battle
         private void RegisterDeath(int killerId, int victimId)
         {
             ref UnitState victim = ref units[victimId];
-            events.Add(new BattleEvent { Kind = "EntityKilled", SourceId = killerId, TargetId = victimId, X = victim.X, Y = victim.Y });
+            events.Add(new BattleEvent
+            {
+                Kind = "EntityKilled", CardId = victim.CardId, SourceId = killerId, TargetId = victimId,
+                X = victim.X, Y = victim.Y, Facing = victim.Facing,
+                IsEnemy = victim.Side == BattleSide.Enemy, IsPrincess = victim.IsPrincess,
+                IsGoldenPrincess = victim.IsGoldenPrincess, VisualScale = victim.VisualScale
+            });
             OnEntityKilled?.Invoke(units.Handle(killerId), units.Handle(victimId));
             if (victim.Side == BattleSide.Enemy)
             {
@@ -206,6 +238,7 @@ namespace Ninequeen.Battle
                 if (killerId != 0)
                 {
                     ref UnitState killer = ref units[killerId];
+                    AwardInnateCampGold(killerId, victimId);
                     gold += killer.Card?.extraGoldPerKill ?? 0;
                     if (killer.GoldDropAmount > 0 && combatRng.NextUInt() / 4294967296.0 < killer.GoldDropChance)
                         gold += killer.GoldDropAmount;
@@ -216,13 +249,8 @@ namespace Ninequeen.Battle
                         QueueEllipse(killerId, victimId, killer.ExplosionRadiusX, killer.ExplosionRadiusY, killer.ExplosionDamage);
                     }
                 }
-                if (gold > 0)
-                {
-                    GoldEarned += gold;
-                    totalGoldEarned += gold;
-                    OnGoldEarned?.Invoke(gold);
-                    events.Add(new BattleEvent { Kind = "GoldEarned", SourceId = killerId, TargetId = victimId, X = victim.X, Y = victim.Y, Amount = gold });
-                }
+                AwardCombatGold(gold, killerId, victimId);
+                TriggerMarkedDeath(victimId);
                 return;
             }
 
@@ -235,10 +263,15 @@ namespace Ninequeen.Battle
                 CardSpec leader = princess.Card;
                 if (leader?.friendlyDeathsPerTrigger > 0 && friendlyDeaths % leader.friendlyDeathsPerTrigger == 0)
                 {
-                    princess.Shield += leader.deathShield;
+                    float skillScale = leader.SkillScaleAtLevel(princess.Level);
+                    int shield = (int)Math.Round(leader.deathShield * skillScale, MidpointRounding.AwayFromZero);
+                    princess.Shield += shield;
                     princess.ShieldRemaining = leader.shieldDuration;
-                    princess.WaveBonusDamage += leader.deathAttackBonus;
-                    events.Add(new BattleEvent { Kind = "PrincessRallied", TargetId = princessId, Amount = leader.deathShield });
+                    float rally = leader.deathAttackBonus * skillScale + princess.WaveBonusDamageFraction;
+                    int wholeBonus = (int)rally;
+                    princess.WaveBonusDamage += wholeBonus;
+                    princess.WaveBonusDamageFraction = rally - wholeBonus;
+                    events.Add(new BattleEvent { Kind = "PrincessRallied", TargetId = princessId, Amount = shield });
                 }
             }
             if (!victim.HasRevived && victim.ReviveFraction > 0f)

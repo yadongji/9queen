@@ -33,10 +33,12 @@ namespace Ninequeen.Battle
                 }
             }
             if (progress != null)
-                battle.ConfigureEconomy(wave != null ? progress.NextBattleSeed() : stage.seed, progress.TotalGoldEarned);
+                battle.ConfigureEconomy(wave != null ? progress.NextBattleSeed() : stage.seed,
+                    progress.TotalGoldEarned, progress.TotalGoldSpent);
 
             CardSpec Resolve(string id) { return progress?.ResolveCard(id) ?? stage?.FindCard(id); }
-            int troopIndex = 0;
+            Span<float> squadFronts = stackalloc float[BattleGrid.MaxSize * BattleGrid.MaxSize];
+            ArrangeSquadFronts(grid, cfg, progress, squadFronts);
             int towerIndex = 0;
             foreach (GridCell cell in grid.AllCells())
             {
@@ -76,6 +78,10 @@ namespace Ninequeen.Battle
                     battle.AddTowerEmitter(new TowerEmitter
                     {
                         CardId = card.id, X = cfg.towerX, OriginY = y, Damage = unit.Damage,
+                        GlobalTargeting = card.globalTargeting,
+                        TargetPriority = card.towerTargetPriority,
+                        ProjectileCount = AtLevel(card.towerProjectilesByLevel, cell.level, 1),
+                        SplitDamage = card.towerSplitDamage,
                         Range = unit.Range, Interval = unit.Interval, SplashX = unit.SplashX,
                         SplashY = unit.SplashY, HealAmount = (int)Math.Round(card.healAmount *
                             card.EffectMultiplier(cell.level) * (1f + cell.permanentStatFraction)),
@@ -83,12 +89,14 @@ namespace Ninequeen.Battle
                 }
                 else if (card.type == CardType.Troop)
                 {
-                    unit.X = BandX(cfg, card);
+                    unit.X = squadFronts[cell.Pos.Y * grid.Width + cell.Pos.X];
                     unit.Y = anchorY;
-                    int count = progress?.ActualUnitCount(cell.Pos) ?? Math.Max(1, cell.actualUnitCount);
-                    battle.DeploySquad(unit, count, card.initialDeployCount, troopIndex++);
+                    battle.DeploySquad(unit, SquadSize(cell, progress));
                 }
             }
+            if (wave != null && progress?.GoldenPrincessCount > 0 && battle.Princess?.CardId == "greed_princess")
+                battle.DeployGoldenPrincesses(battle.Princess.Data, progress.GoldenPrincessCount);
+            battle.PrepareTowerFaction(grid, Resolve);
             if (wave != null) battle.PrepareWaveCapacity();
             return battle;
         }
@@ -97,9 +105,10 @@ namespace Ninequeen.Battle
             Battlefield2DConfig cfg, BattleSim progress, Func<string, CardSpec> resolve)
         {
             int upgrades = card.UpgradeCount(cell.Card == card ? cell.level : card.level);
-            int damage = card.damage + card.extraDamagePerUpgrade * upgrades + cell.permanentAttack;
+            int damage = AtLevel(card.damageByLevel, cell.level, card.damage) + card.extraDamagePerUpgrade * upgrades + cell.permanentAttack;
+            damage += (int)Math.Round(card.spentDamageFactor * (progress?.TotalGoldSpent ?? 0));
             float range = card.range;
-            int health = card.health + card.extraHealthPerUpgrade * upgrades + card.healthPerTome * (progress?.TomesPlayed ?? 0);
+            int health = AtLevel(card.healthByLevel, cell.level, card.health) + card.extraHealthPerUpgrade * upgrades + card.healthPerTome * (progress?.TomesPlayed ?? 0);
             int stacks = 0;
             foreach (GridPos pos in grid.Neighbors(cell.Pos))
             {
@@ -111,14 +120,16 @@ namespace Ninequeen.Battle
                 if (aura.aura == "range") range += power;
                 if (aura.aura == "health") health += (int)Math.Round(power);
             }
-            float attackFraction = cell.permanentAttackFraction;
+            float attackFraction = cell.permanentAttackFraction + card.damageFractionPerSpell * (progress?.TotalSpellsCast ?? 0);
             float stats = Math.Max(0f, 1f + cell.permanentStatFraction);
-            bool ranged = card.formationBand == "Back" || (card.type == CardType.Princess && card.chainTargets > 0);
+            bool ranged = card.formationBand == "Back" || (card.type == CardType.Princess &&
+                (card.chainTargets > 0 || (card.bounceTargetsByLevel?.Length ?? 0) > 0));
             var unit = new UnitState
             {
                 Card = card, CardId = card.id, SourcePos = cell.Pos, Side = BattleSide.Player,
+                Level = Math.Max(1, cell.Card == card ? cell.level : card.level), VisualScale = 1f,
                 Facing = 1f, State = "Idle", SpawnQueueIndex = -1,
-                Range = Math.Max(0f, range * stats), Interval = Math.Max(0.1f, card.interval),
+                Range = Math.Max(0f, range * stats), Interval = Math.Max(0.1f, AtLevel(card.intervalByLevel, cell.level, card.interval)),
                 EngageY = card.engageYThreshold > 0f ? card.engageYThreshold :
                     (ranged || card.type == CardType.Princess ? cfg.rangedEngageY : cfg.meleeEngageY),
                 SplashX = card.splash, SplashY = card.splash, ArmorPierce = card.armorPierce,
@@ -128,7 +139,14 @@ namespace Ninequeen.Battle
                 Speed = (card.speed > 0f ? card.speed : card.type == CardType.Princess ? cfg.princessSpeed : cfg.troopSpeed) *
                     Math.Max(0f, stats + cell.permanentMoveSpeed),
                 ChainTargets = card.chainTargets, ChainDamage = (int)Math.Round(card.chainDamage * stats),
-                ChainRadius = card.chainRadius
+                ChainRadius = card.chainRadius,
+                CleaveRadius = card.cleaveRadius, CleaveMaxTargets = card.cleaveMaxTargets,
+                CleaveDamageMultiplier = card.cleaveDamageMultiplier * card.SkillScaleAtLevel(cell.Card == card ? cell.level : card.level),
+                InnateKillGoldChance = AtLevel(card.killGoldChanceByLevel, cell.level, 0f),
+                InnateKillGoldCap = AtLevel(card.killGoldCapByLevel, cell.level, 0),
+                MarkVulnerability = AtLevel(card.vulnerabilityByLevel, cell.level, 0f),
+                MarkDeathDamage = AtLevel(card.markedDeathDamageByLevel, cell.level, 0),
+                IgnoresArmor = card.ignoresArmor
             };
 
             foreach (var enchant in cell.Enchantments(resolve))
@@ -146,6 +164,9 @@ namespace Ninequeen.Battle
                         unit.ChainDamage += (int)Math.Round(effect.effectPower * count);
                         unit.ChainRadius = Math.Max(unit.ChainRadius, effect.chainRadius);
                         break;
+                    case "tower_chain":
+                        unit.ChainLightningStacks = (int)Math.Min(int.MaxValue, (long)unit.ChainLightningStacks + count);
+                        break;
                     case "explode":
                         unit.ExplosionDamage += (int)Math.Round(effect.effectPower * count);
                         unit.ExplosionRadiusX = Math.Max(unit.ExplosionRadiusX, effect.explosionRadiusX);
@@ -160,19 +181,79 @@ namespace Ninequeen.Battle
 
             attackFraction += card.attackPerEnchantStack * stacks;
             unit.Damage = Math.Max(0, (int)Math.Round(damage * (1f + attackFraction) * stats));
-            unit.Hp = unit.MaxHp = Math.Max(1, (int)Math.Round(health * stats));
+            unit.Hp = unit.MaxHp = Math.Max(1, (int)Math.Round(health * (1f + cell.permanentHealthFraction) * stats));
+            unit.Shield = unit.PersistentShield = (int)Math.Min(Math.Max(0, card.startingShieldCap),
+                Math.Max(0L, (long)card.startingShieldBase + (long)card.startingShieldPerSpell * (progress?.TotalSpellsCast ?? 0)));
             return unit;
         }
 
+        internal static int AtLevel(int[] values, int level, int fallback) =>
+            values == null || values.Length == 0 ? fallback : values[Math.Max(0, Math.Min(values.Length - 1, level - 1))];
+
+        internal static float AtLevel(float[] values, int level, float fallback) =>
+            values == null || values.Length == 0 ? fallback : values[Math.Max(0, Math.Min(values.Length - 1, level - 1))];
+
         public static float RowY(BattleGrid grid, int row, Battlefield2DConfig cfg)
         {
-            float t = (float)row / (grid.Height - 1);
-            return cfg.yMax * (1f - t) + cfg.yMin * t;
+            int middleRow = grid.Height / 2;
+            return (middleRow - row) * RowBandWidth(cfg);
+        }
+
+        /// <summary>棋盘行带以 Y = 0 为中线，每一侧留半个行带宽度给最外侧军阵。</summary>
+        public static float RowBandWidth(Battlefield2DConfig cfg)
+        {
+            float halfDepth = Math.Max(0f, Math.Min(-cfg.yMin, cfg.yMax));
+            return 2f * halfDepth / BattleGrid.MaxSize;
         }
 
         internal static float Jitter(int index)
         {
             return (float)(((index * 0.618033988749895) % 1.0 - 0.5) * 0.7);
+        }
+
+        private static int SquadSize(GridCell cell, BattleSim progress) =>
+            progress?.ActualUnitCount(cell.Pos) ?? Math.Max(1, cell.actualUnitCount);
+
+        private static void ArrangeSquadFronts(BattleGrid grid, Battlefield2DConfig cfg, BattleSim progress,
+            Span<float> fronts)
+        {
+            Span<int> order = stackalloc int[BattleGrid.MaxSize];
+            Span<int> ranks = stackalloc int[BattleGrid.MaxSize];
+            Span<float> desired = stackalloc float[BattleGrid.MaxSize];
+            float spacing = Battle2D.FormationColumnSpacing(cfg);
+            for (int row = 0; row < grid.Height; row++)
+            {
+                int squads = 0;
+                int remainingRanks = 0;
+                for (int column = 0; column < grid.Width; column++)
+                {
+                    GridCell cell = grid.At(new GridPos(column, row));
+                    if (cell.Card?.type != CardType.Troop) continue;
+                    desired[column] = BandX(cfg, cell.Card);
+                    ranks[column] = SquadSize(cell, progress) > Battle2D.TroopsPerColumn ? 2 : 1;
+                    remainingRanks += ranks[column];
+
+                    int index = squads++;
+                    while (index > 0 && desired[order[index - 1]] <= desired[column])
+                    {
+                        order[index] = order[index - 1];
+                        index--;
+                    }
+                    order[index] = column;
+                }
+
+                // Allocate front-to-back in band order, with rightmost board columns winning ties.
+                float availableFront = cfg.fieldWidth;
+                for (int index = 0; index < squads; index++)
+                {
+                    int column = order[index];
+                    float availableBack = (remainingRanks - 1) * spacing;
+                    float x = Math.Max(availableBack, Math.Min(availableFront, desired[column]));
+                    fronts[row * grid.Width + column] = x;
+                    availableFront = x - ranks[column] * spacing;
+                    remainingRanks -= ranks[column];
+                }
+            }
         }
 
         private static float BandX(Battlefield2DConfig cfg, CardSpec card)

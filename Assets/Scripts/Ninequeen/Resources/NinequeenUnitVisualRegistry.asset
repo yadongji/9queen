@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 393658874f4b42a797ff8d8aa6f51bf6, type: 3}
+  m_Name: NinequeenUnitVisualRegistry
+  m_EditorClassIdentifier:
+  entries:
+  - cardId: ash_squire
+    worldSize: 0.84
+    hold: {fileID: 2800000, guid: 6054887621fdf0ff4157b982eea7adb3, type: 3}
+    run: {fileID: 2800000, guid: 0e8b882fabcf2e9e6436f89e466977b6, type: 3}
+    attack: {fileID: 2800000, guid: b43d0d6d471cd418f5f447110f2d6288, type: 3}
+    defeated: {fileID: 2800000, guid: 4e82fae2b1170c0b20dd8e6321a0bcdd, type: 3}
+  - cardId: bone_lancer
+    worldSize: 1
+    hold: {fileID: 2800000, guid: f38142ecf166f73d7b7cc46365e0d2a4, type: 3}
+    run: {fileID: 2800000, guid: 2d5ca7e97c3b5be431dbc77aad59e836, type: 3}
+    attack: {fileID: 2800000, guid: 05cefc612fb27832ac05527b2dd51deb, type: 3}
+    defeated: {fileID: 2800000, guid: ac102a879a1bb8b908eda006dc7fd29e, type: 3}
+  - cardId: ghost_crossbow
+    worldSize: 0.73
+    hold: {fileID: 2800000, guid: 273ade0aed63c061b88257cc7b02bb29, type: 3}
+    run: {fileID: 2800000, guid: 3b645802650e29fee7d29cab71abd3ae, type: 3}
+    attack: {fileID: 2800000, guid: 55d39321284bb53d92c2b0d669bbfe0c, type: 3}
+    defeated: {fileID: 2800000, guid: 5b410718be95a01cbfe5f52a603d1598, type: 3}
+  rebelVisuals:
+  - cardId: soul
+    unitCardId: ash_squire
+    worldScale: 1
+  - cardId: spear
+    unitCardId: bone_lancer
+    worldScale: 1
+  - cardId: deadeye
+    unitCardId: ghost_crossbow
+    worldScale: 1
+  - cardId: colossus
+    unitCardId: ash_squire
+    worldScale: 1.28
+  - cardId: swarm_raider
+    unitCardId: ash_squire
+    worldScale: 1
+  - cardId: giant_elite
+    unitCardId: ash_squire
+    worldScale: 1
+  boltSprite: {fileID: 21300000, guid: e978e8999cca0ad6538155a4c3b6cc33, type: 3}
+  materialTemplate: {fileID: 2100000, guid: 6a731a0ea8364d62a3f7c80dc4bec394, type: 2}

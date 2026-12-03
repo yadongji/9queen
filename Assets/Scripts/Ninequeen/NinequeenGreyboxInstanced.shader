@@ -77,10 +77,8 @@ Shader "Ninequeen/Greybox"
                 return max(max(-y, y - height), abs(p.x - baseCenter.x) - halfWidth * (1.0 - y / height));
             }
 
-            float4 Princess(float2 uv, float3 tint, float4 parameters)
+            float4 PrincessBody(float2 uv, float3 tint)
             {
-                float ring = abs(Oval(uv, float2(0.5, 0.22), float2(0.39, 0.11))) - 0.013;
-                float shadow = Oval(uv, float2(0.5, 0.2), float2(0.29, 0.09));
                 float cape = Triangle(uv, float2(0.44, 0.24), 0.26, 0.47);
                 float face = Oval(uv, float2(0.56, 0.655), float2(0.137, 0.138));
                 float crown = min(Box(uv, float2(0.55, 0.775), float2(0.13, 0.034)),
@@ -90,17 +88,8 @@ Shader "Ninequeen/Greybox"
                 float blade = min(Box(uv, float2(0.77, 0.48), float2(0.15, 0.035)),
                     Diamond(uv, float2(0.9, 0.48), float2(0.085, 0.04)));
                 float body = min(min(cape, face), min(crown, blade));
-                float hpFrame = Box(uv, float2(0.5, 0.94), float2(0.39, 0.031));
-                float2 arrowPoint = float2(parameters.w < 0 ? 1.0 - uv.x : uv.x, uv.y);
-                float arrowHead = max(max(0.825 - arrowPoint.x, arrowPoint.x - 0.97),
-                    abs(arrowPoint.y - 0.18) - (0.97 - arrowPoint.x) * 0.53);
-                float arrow = min(arrowHead, Box(arrowPoint, float2(0.771, 0.18), float2(0.061, 0.017)));
-                arrow = abs(parameters.w) > 0.5 ? arrow : 1.0;
-                clip(-min(min(ring, shadow), min(body - 0.012, min(hpFrame, arrow))));
-
+                clip(0.012 - body);
                 float3 color = float3(0.074, 0.1, 0.15);
-                if (ring <= 0.0) color = lerp(tint, float3(0.93, 0.90, 0.63), parameters.y * 0.45);
-                if (arrow <= 0.0) color = lerp(tint, float3(1.0, 0.94, 0.76), 0.65);
                 if (body <= 0.0)
                 {
                     color = tint * (0.57 + uv.y * 0.38);
@@ -108,12 +97,32 @@ Shader "Ninequeen/Greybox"
                     if (crown <= 0.0) color = float3(1.0, 0.77, 0.36);
                     if (blade <= 0.0) color = float3(0.77, 0.89, 0.92);
                 }
-                if (hpFrame <= 0.0)
-                {
-                    color = float3(0.075, 0.11, 0.16);
-                    if (abs(uv.y - 0.94) < 0.018 && uv.x > 0.13 && uv.x < 0.87)
-                        color = uv.x < 0.13 + 0.74 * parameters.z ? float3(0.7, 0.92, 0.66) : float3(0.26, 0.34, 0.39);
-                }
+                return float4(color, 1.0);
+            }
+
+            float4 PrincessGround(float2 uv, float3 tint, float4 parameters)
+            {
+                float ring = abs(Oval(uv, float2(0.5, 0.5), float2(0.32, 0.37))) - 0.038;
+                float shadow = Oval(uv, float2(0.5, 0.51), float2(0.24, 0.26));
+                float2 arrowPoint = float2(parameters.w < 0 ? 1.0 - uv.x : uv.x, uv.y);
+                float arrowHead = max(max(0.89 - arrowPoint.x, arrowPoint.x - 0.995),
+                    abs(arrowPoint.y - 0.48) - (0.995 - arrowPoint.x) * 2.3);
+                float arrow = min(arrowHead, Box(arrowPoint, float2(0.86, 0.48), float2(0.036, 0.085)));
+                arrow = abs(parameters.w) > 0.5 ? arrow : 1.0;
+                clip(-min(min(ring, shadow), arrow));
+
+                float3 color = float3(0.074, 0.1, 0.15);
+                if (ring <= 0.0) color = lerp(tint, float3(0.93, 0.90, 0.63), parameters.y * 0.45);
+                if (arrow <= 0.0) color = lerp(tint, float3(1.0, 0.94, 0.76), 0.65);
+                return float4(color, 1.0);
+            }
+
+            float4 PrincessHealth(float2 uv, float hp)
+            {
+                clip(-Box(uv, float2(0.5, 0.5), float2(0.50, 0.49)));
+                float3 color = float3(0.075, 0.11, 0.16);
+                if (abs(uv.y - 0.5) < 0.29 && uv.x > 0.03 && uv.x < 0.97)
+                    color = uv.x < 0.03 + 0.94 * hp ? float3(0.7, 0.92, 0.66) : float3(0.26, 0.34, 0.39);
                 return float4(color, 1.0);
             }
 
@@ -122,7 +131,9 @@ Shader "Ninequeen/Greybox"
                 float shape = input.visual.x;
                 if (shape < 0.5) return input.tint;
                 float2 uv = input.uv;
-                if (shape > 4.5) return Princess(uv, input.tint.rgb, input.visual);
+                if (shape > 6.5) return PrincessHealth(uv, input.visual.z);
+                if (shape > 5.5) return PrincessGround(uv, input.tint.rgb, input.visual);
+                if (shape > 4.5) return PrincessBody(uv, input.tint.rgb);
 
                 float shadow = Oval(uv, float2(0.5, 0.2), float2(0.40, 0.115));
                 float body;

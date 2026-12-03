@@ -68,9 +68,11 @@ namespace Ninequeen.Battle
         public int level;
         public int permanentAttack;
         public float permanentAttackFraction;
+        public float permanentHealthFraction;
         public float permanentStatFraction;
         public float permanentAttackSpeed;
         public float permanentMoveSpeed;
+        public readonly List<string> inscribedSpells = new List<string>();
 
         public void AddEnchantment(CardSpec card)
         {
@@ -101,9 +103,12 @@ namespace Ninequeen.Battle
             destination.level = level;
             destination.permanentAttack = permanentAttack;
             destination.permanentAttackFraction = permanentAttackFraction;
+            destination.permanentHealthFraction = permanentHealthFraction;
             destination.permanentStatFraction = permanentStatFraction;
             destination.permanentAttackSpeed = permanentAttackSpeed;
             destination.permanentMoveSpeed = permanentMoveSpeed;
+            destination.inscribedSpells.Clear();
+            destination.inscribedSpells.AddRange(inscribedSpells);
             ClearCard();
         }
 
@@ -111,7 +116,8 @@ namespace Ninequeen.Battle
         {
             Card = null;
             Health = MaxHealth = actualUnitCount = permanentAttack = level = 0;
-            permanentAttackFraction = permanentStatFraction = permanentAttackSpeed = permanentMoveSpeed = 0f;
+            permanentAttackFraction = permanentHealthFraction = permanentStatFraction = permanentAttackSpeed = permanentMoveSpeed = 0f;
+            inscribedSpells.Clear();
         }
 
         public bool Occupied
@@ -222,7 +228,8 @@ namespace Ninequeen.Battle
             if (!IsUnlocked(pos) || card == null) return false;
             GridCell cell = At(pos);
             return cell.Card != null && cell.Card.id == card.id && cell.Card.type == card.type &&
-                (card.type == CardType.Troop || card.type == CardType.Tower || card.type == CardType.Building) &&
+                (card.type == CardType.Troop || card.type == CardType.Tower || card.type == CardType.Building ||
+                 (card.type == CardType.Princess && card.allowPrincessStacking && HasPrincess && pos == PrincessPos)) &&
                 cell.level < cell.Card.maxLevel;
         }
 
@@ -273,7 +280,7 @@ namespace Ninequeen.Battle
             if (!IsUnlocked(pos) || cell.Occupied)
                 throw new InvalidOperationException("只能在已解锁的空白地块部署卡牌。");
             cell.Card = card;
-            cell.MaxHealth = Math.Max(1, card.health);
+            cell.MaxHealth = Math.Max(1, card.BaseHealthAtLevel(Math.Max(1, card.level)));
             cell.Health = cell.MaxHealth;
             cell.actualUnitCount = card.type == CardType.Troop ? Math.Max(1, card.baseUnitCount) : 0;
             cell.level = Math.Max(1, card.level);

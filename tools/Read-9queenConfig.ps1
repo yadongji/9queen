@@ -22,9 +22,20 @@ function Import-NinequeenContent([string]$ProjectRoot) {
         $enemies.Add((ConvertTo-NinequeenRecord $entry ([Ninequeen.Battle.EnemySpec])))
     }
     [pscustomobject]@{
+        ProjectRoot = $ProjectRoot
         Cards = $cards; Enemies = $enemies; Factions = $factions; Prologue = $prologue
         Battlefield = ConvertTo-NinequeenRecord $factions.battlefield ([Ninequeen.Battle.Battlefield2DConfig])
     }
+}
+
+function New-NinequeenAdventureStage($Content, [string]$Faction, [uint32]$Seed = 20261130) {
+    if (!$Content.PSObject.Properties['Adventure18Definition']) {
+        $definitionPath = Join-Path $Content.ProjectRoot 'Assets/Resources/9queen/adventure_18y.json'
+        $definition = ConvertTo-NinequeenRecord (Get-Content -LiteralPath $definitionPath -Raw -Encoding utf8 | ConvertFrom-Json) ([Ninequeen.Battle.Adventure18Config])
+        $Content | Add-Member -MemberType NoteProperty -Name Adventure18Definition -Value $definition
+    }
+    $template = New-NinequeenStage $Content $Content.Prologue.stages[0]
+    return [Ninequeen.Battle.Adventure18Factory]::CreateStage($Content.Adventure18Definition, $template, $Faction, $Seed)
 }
 
 function New-NinequeenStage($Content, $Definition) {

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace Ninequeen.Battle
 {
     [Flags]
-    public enum EntityFrameFlags { None = 0, Enemy = 1, Princess = 2, HasSource = 4, Moving = 8, Attacking = 16 }
+    public enum EntityFrameFlags { None = 0, Enemy = 1, Princess = 2, HasSource = 4, Moving = 8, Attacking = 16, Retreating = 32, GoldenPrincess = 64, Stunned = 128 }
 
     [StructLayout(LayoutKind.Sequential)]
     public readonly struct EntityFrame
@@ -21,6 +21,7 @@ namespace Ninequeen.Battle
         public readonly int SourceX;
         public readonly int SourceY;
         public readonly EntityFrameFlags Flags;
+        public readonly float VisualScale;
 
         internal EntityFrame(in UnitState unit)
         {
@@ -32,13 +33,18 @@ namespace Ninequeen.Battle
             Hp = unit.Hp;
             MaxHp = unit.MaxHp;
             Shield = unit.Shield;
+            VisualScale = unit.VisualScale > 0f ? unit.VisualScale : 1f;
             SourceX = unit.SourcePos.GetValueOrDefault().X;
             SourceY = unit.SourcePos.GetValueOrDefault().Y;
+            bool retreating = unit.Alive && unit.State == "Retreat";
             Flags = (unit.Side == BattleSide.Enemy ? EntityFrameFlags.Enemy : EntityFrameFlags.None) |
                 (unit.IsPrincess ? EntityFrameFlags.Princess : EntityFrameFlags.None) |
                 (unit.SourcePos.HasValue ? EntityFrameFlags.HasSource : EntityFrameFlags.None) |
-                (unit.State == "Move" ? EntityFrameFlags.Moving : EntityFrameFlags.None) |
-                (unit.State == "Attack" ? EntityFrameFlags.Attacking : EntityFrameFlags.None);
+                (unit.Alive && (unit.State == "Move" || retreating) ? EntityFrameFlags.Moving : EntityFrameFlags.None) |
+                (unit.Alive && unit.State == "Attack" ? EntityFrameFlags.Attacking : EntityFrameFlags.None) |
+                (retreating ? EntityFrameFlags.Retreating : EntityFrameFlags.None) |
+                (unit.IsGoldenPrincess ? EntityFrameFlags.GoldenPrincess : EntityFrameFlags.None) |
+                (unit.StunRemaining > 0f ? EntityFrameFlags.Stunned : EntityFrameFlags.None);
         }
     }
 
@@ -49,6 +55,8 @@ namespace Ninequeen.Battle
         public readonly CardType Type;
         public readonly string Effect;
         public readonly int Cost;
+        public readonly bool IsTemporarySpell;
+        public readonly bool AllowPrincessStacking;
 
         internal HandCardView(CardSpec card)
         {
@@ -57,6 +65,8 @@ namespace Ninequeen.Battle
             Type = card.type;
             Effect = card.effect;
             Cost = card.cost;
+            IsTemporarySpell = card.isTemporarySpell;
+            AllowPrincessStacking = card.allowPrincessStacking;
         }
     }
 
@@ -68,13 +78,19 @@ namespace Ninequeen.Battle
         public ReadOnlySpan<CellView> CellSpan => Cells.Span;
         public ReadOnlyMemory<HandCardView> Hand { get; }
         public ReadOnlySpan<HandCardView> HandSpan => Hand.Span;
+        public ReadOnlyMemory<HandCardView> RewardChoices { get; }
+        public ReadOnlySpan<HandCardView> RewardChoicesSpan => RewardChoices.Span;
         public ReadOnlyMemory<EntityFrame> Entities { get; }
         public ReadOnlySpan<EntityFrame> EntitySpan => Entities.Span;
+        /// <summary>结算时仍保留公主的最终站位，阵亡公主不计入活动单位。</summary>
+        public EntityFrame? Princess { get; }
         public ArmyStrengthSummary ArmyStrength { get; }
         public BattlePhase Phase { get; }
         public int WaveNumber { get; }
         public int WaveCount { get; }
         public int Gold { get; }
+        public int OrdinaryHandCount { get; }
+        public int PrincessInscribedSpellCount { get; }
         public int RerollCost { get; }
         public int RefitCost { get; }
         public int WellSellGold { get; }
@@ -87,17 +103,22 @@ namespace Ninequeen.Battle
         public int MinY { get; }
         public int MaxY { get; }
 
-        internal BattleViewState(ReadOnlyMemory<CellView> cells, ReadOnlyMemory<HandCardView> hand, Battle2D battle, BattleSim build)
+        internal BattleViewState(ReadOnlyMemory<CellView> cells, ReadOnlyMemory<HandCardView> hand,
+            ReadOnlyMemory<HandCardView> rewardChoices, Battle2D battle, BattleSim build)
         {
             this.battle = battle;
             Cells = cells;
             Hand = hand;
+            RewardChoices = rewardChoices;
             Entities = battle.EntityMemory;
+            Princess = battle.PrincessFrame;
             ArmyStrength = battle.ArmyStrength;
             Phase = build.Phase;
             WaveCount = build.WaveCount;
-            WaveNumber = Math.Min(build.CurrentWaveIndex + 1, WaveCount);
+            WaveNumber = Math.Min(build.CurrentWaveIndex + (Phase == BattlePhase.Reward ? 0 : 1), WaveCount);
             Gold = build.Gold;
+            OrdinaryHandCount = build.NonTemporaryHandCount;
+            PrincessInscribedSpellCount = build.Grid.HasPrincess ? build.Grid.At(build.Grid.PrincessPos).inscribedSpells.Count : 0;
             RerollCost = build.GetRerollCost();
             RefitCost = build.GetRefitCost(RefitKind.HealPrincess);
             WellSellGold = build.StageConfig.wellSellGold;
@@ -135,6 +156,7 @@ namespace Ninequeen.Battle
         }
 
         public ReadOnlySpan<EntityFrame> EntitySpan => EntityMemory.Span;
+        internal EntityFrame? PrincessFrame => princessId == 0 ? (EntityFrame?)null : new EntityFrame(units[princessId]);
         public string GetCardId(int index) => cardIds[index];
 
         private int RegisterCard(string cardId)
@@ -176,7 +198,7 @@ namespace Ninequeen.Battle
                 {
                     Id = id, CardId = unit.CardId, Side = unit.Side, X = unit.X, Y = unit.Y,
                     Hp = unit.Hp, MaxHp = unit.MaxHp, Shield = unit.Shield, Facing = unit.Facing,
-                    IsPrincess = unit.IsPrincess, SourcePos = unit.SourcePos
+                    IsPrincess = unit.IsPrincess, IsGoldenPrincess = unit.IsGoldenPrincess, SourcePos = unit.SourcePos
                 });
             }
             return copied;
